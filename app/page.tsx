@@ -1,101 +1,110 @@
-import Image from "next/image";
+import Link from "next/link";
+import {
+  Bell,
+  CalendarCheck,
+  HandCoins,
+  Mic,
+  Target,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 
-export default function Home() {
+const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: Wallet,
+    title: "Конверты",
+    text: "Ойлик, стипендия, депозит: каждый источник денег отдельно и всегда на виду.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "План и факт",
+    text: "Запиши, что нужно оплатить, и отметь галочкой, когда оплатил.",
+  },
+  {
+    icon: HandCoins,
+    title: "Долги",
+    text: "Кто кому должен, проценты и частичные платежи: ничего не забудется.",
+  },
+  {
+    icon: Bell,
+    title: "Бюджеты",
+    text: "Лимит на категорию и предупреждение, пока ты не вышел за рамки.",
+  },
+  {
+    icon: Target,
+    title: "Цели",
+    text: "Копи на ноутбук или поездку и смотри, когда достигнешь цели.",
+  },
+  {
+    icon: Mic,
+    title: "Голосовой ввод",
+    text: "Скажи «400 еда ойлик», и трата записана.",
+  },
+];
+
+export default function LandingPage() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <main className="mx-auto min-h-screen max-w-md px-6 pb-16">
+      <header className="flex items-center justify-between py-5">
+        <span className="text-xl font-bold text-primary">Хисоб</span>
+        <Link href="/login" className="text-sm font-medium">
+          Войти
+        </Link>
+      </header>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      <section className="pb-12 pt-10">
+        <h1 className="text-4xl font-bold leading-tight tracking-tight">
+          Деньги под контролем. Без заметок.
+        </h1>
+        <p className="mt-4 text-lg text-muted-foreground">
+          Личный учёт финансов, который открывается на телефоне и записывает
+          трату за пару касаний.
+        </p>
+        <div className="mt-8 flex flex-col gap-3">
+          <Link href="/register" className={buttonVariants({ size: "lg" })}>
+            Начать бесплатно
+          </Link>
+          <Link
+            href="/login"
+            className={buttonVariants({ size: "lg", variant: "outline" })}
           >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+            У меня уже есть аккаунт
+          </Link>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-2xl font-bold">Что внутри</h2>
+        {FEATURES.map(({ icon: Icon, title, text }) => (
+          <div key={title} className="flex gap-4 rounded-xl border p-4">
+            <div className="h-fit rounded-lg bg-primary/10 p-2.5 text-primary">
+              <Icon className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-12 rounded-2xl bg-primary p-6 text-primary-foreground">
+        <h2 className="text-xl font-bold">Попробуй сегодня</h2>
+        <p className="mt-2 text-sm opacity-90">
+          Регистрация занимает минуту, а первый конверт уже ждёт тебя.
+        </p>
+        <Link
+          href="/register"
+          className={`${buttonVariants({ variant: "secondary", size: "lg" })} mt-4 w-full`}
         >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+          Создать аккаунт
+        </Link>
+      </section>
+
+      <footer className="mt-10 text-center text-xs text-muted-foreground">
+        © Хисоб
       </footer>
-    </div>
+    </main>
   );
 }

@@ -1,0 +1,14 @@
+import { localWalletRepo } from "./wallets";
+import { localCategoryRepo } from "./categories";
+import { localTransactionRepo } from "./transactions";
+import { localDebtRepo } from "./debts";
+import { localBudgetRepo } from "./budgets";
+import { localGoalRepo } from "./goals";
+
+// Когда подключим Supabase, заменим эти строки
+export const walletRepo = localWalletRepo;
+export const categoryRepo = localCategoryRepo;
+export const transactionRepo = localTransactionRepo;
+export const debtRepo = localDebtRepo;
+export const budgetRepo = localBudgetRepo;
+export const goalRepo = localGoalRepo;

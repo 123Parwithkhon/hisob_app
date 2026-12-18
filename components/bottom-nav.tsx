@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Home,
+  PiggyBank,
+  Target,
+  TrendingUp,
+  User,
+  type LucideIcon,
+} from "lucide-react";
+
+const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/cabinet", label: "Главная", icon: Home },
+  { href: "/cabinet/debts", label: "Долги", icon: PiggyBank },
+  { href: "/cabinet/budgets", label: "Бюджеты", icon: TrendingUp },
+  { href: "/cabinet/goals", label: "Цели", icon: Target },
+  { href: "/cabinet/profile", label: "Профиль", icon: User },
+];
+
+export function BottomNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <div className="mx-auto flex max-w-md">
+        {NAV.map(({ href, label, icon: Icon }) => {
+          const active =
+            href === "/cabinet" ? pathname === href : pathname.startsWith(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs ${
+                active ? "font-semibold text-primary" : "text-muted-foreground"
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

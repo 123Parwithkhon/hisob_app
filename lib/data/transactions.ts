@@ -1,0 +1,83 @@
+import type { Transaction, TxStatus, TxType } from "@/lib/types";
+import { newId, readList, today, writeList } from "./store";
+import { adjustWalletBalance } from "./wallets";
+
+export interface TransactionInput {
+  wallet_id: string;
+  category_id: string | null;
+  amount: number;
+  type: TxType;
+  status: TxStatus;
+  date: string; // YYYY-MM-DD
+  title: string;
+}
+
+export interface TransactionRepository {
+  list(): Promise<Transaction[]>;
+  create(input: TransactionInput): Promise<Transaction>;
+  markDone(id: string): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
+const KEY = "hisob:transactions";
+
+const read = (): Transaction[] => readList<Transaction>(KEY) ?? [];
+
+/** Как операция влияет на баланс: только фактические */
+function delta(t: Pick<Transaction, "type" | "status" | "amount">): number {
+  if (t.status !== "actual") return 0;
+  return t.type === "income" ? t.amount : -t.amount;
+}
+
+const sortKey = (t: Transaction): string =>
+  t.actual_date ?? t.planned_date ?? t.created_at;
+
+export const localTransactionRepo: TransactionRepository = {
+  async list() {
+    return read().sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
+  },
+
+  async create(input) {
+    const now = new Date().toISOString();
+    const tx: Transaction = {
+      id: newId(),
+      user_id: "local",
+      wallet_id: input.wallet_id,
+      category_id: input.category_id,
+      amount: input.amount,
+      type: input.type,
+      status: input.status,
+      planned_date: input.status === "planned" ? input.date : null,
+      actual_date: input.status === "actual" ? input.date : null,
+      title: input.title.trim() || null,
+      note: null,
+      created_at: now,
+      updated_at: now,
+    };
+    writeList(KEY, [...read(), tx]);
+    adjustWalletBalance(tx.wallet_id, delta(tx));
+    return tx;
+  },
+
+  async markDone(id) {
+    const items = read();
+    const tx = items.find((t) => t.id === id);
+    if (!tx || tx.status === "actual") return;
+    const done: Transaction = {
+      ...tx,
+      status: "actual",
+      actual_date: today(),
+      updated_at: new Date().toISOString(),
+    };
+    writeList(KEY, items.map((t) => (t.id === id ? done : t)));
+    adjustWalletBalance(done.wallet_id, delta(done));
+  },
+
+  async remove(id) {
+    const items = read();
+    const tx = items.find((t) => t.id === id);
+    if (!tx) return;
+    writeList(KEY, items.filter((t) => t.id !== id));
+    adjustWalletBalance(tx.wallet_id, -delta(tx));
+  },
+};
