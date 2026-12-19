@@ -2,14 +2,17 @@
 
 import { useEffect } from "react";
 
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export function PwaRegister() {
   useEffect(() => {
-    // В режиме разработки кэш только мешает, поэтому регистрируем в продакшене
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // без service worker приложение работает как обычный сайт
-    });
+    navigator.serviceWorker
+      .register(`${BASE}/sw.js`, { scope: `${BASE}/` })
+      .catch(() => {
+        // без service worker приложение работает как обычный сайт
+      });
   }, []);
 
   return null;

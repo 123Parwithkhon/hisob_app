@@ -1,13 +1,12 @@
-const CACHE = "hisob-v1";
-const PRECACHE = ["/", "/login", "/register", "/cabinet"];
+const BASE = "/hisob_app";
+const CACHE = "hisob-v2";
+const PRECACHE = [`${BASE}/`, `${BASE}/login/`, `${BASE}/register/`, `${BASE}/cabinet/`];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) =>
-        Promise.allSettled(PRECACHE.map((url) => cache.add(url)))
-      )
+      .then((cache) => Promise.allSettled(PRECACHE.map((url) => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
@@ -30,8 +29,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Статика Next.js неизменна: сначала кэш
-  if (url.pathname.startsWith("/_next/static/")) {
+  if (url.pathname.startsWith(`${BASE}/_next/static/`)) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
@@ -46,7 +44,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Остальное: сначала сеть, при отсутствии интернета берём из кэша
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -61,7 +58,7 @@ self.addEventListener("fetch", (event) => {
           (hit) =>
             hit ||
             (req.mode === "navigate"
-              ? caches.match("/cabinet").then((p) => p || caches.match("/"))
+              ? caches.match(`${BASE}/cabinet/`).then((p) => p || caches.match(`${BASE}/`))
               : undefined)
         )
       )

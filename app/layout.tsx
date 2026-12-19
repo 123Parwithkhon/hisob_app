@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const metadata: Metadata = {
   title: "Хисоб",
   description: "Личный учёт финансов",
@@ -11,8 +13,8 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: "/pwa-icon/192",
-    apple: "/pwa-icon/180",
+    icon: `${BASE}/icons/icon-192.png`,
+    apple: `${BASE}/icons/icon-180.png`,
   },
 };
 
