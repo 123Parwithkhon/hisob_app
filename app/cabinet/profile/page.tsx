@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { auth, type AuthUser } from "@/lib/auth";
 import { InstallButton } from "@/components/install-button";
+import { BackupPanel } from "@/components/backup-panel";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function ProfilePage() {
         className="h-12 w-full text-base"
         onClick={() => void logout()}
       >
+        <BackupPanel />
         <LogOut className="h-5 w-5" /> Выйти
       </Button>
     </main>
