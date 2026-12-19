@@ -1,0 +1,17 @@
+{
+  "name": "Хисоб",
+  "short_name": "Хисоб",
+  "description": "Личный учёт финансов",
+  "start_url": "/hisob_app/cabinet/",
+  "scope": "/hisob_app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "lang": "ru",
+  "icons": [
+    { "src": "/hisob_app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/hisob_app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/hisob_app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

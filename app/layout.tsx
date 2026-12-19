@@ -29,10 +29,13 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ru">
+      <head>
+        <link rel="manifest" href={`${BASE}/manifest.webmanifest`} />
+      </head>
       <body className="font-sans antialiased">
         {children}
         <PwaRegister />
       </body>
-    </html>
+</html>
   );
 }
