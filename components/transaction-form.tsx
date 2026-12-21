@@ -15,23 +15,42 @@ import type { TransactionInput } from "@/lib/data/transactions";
 import { formatMoney } from "@/lib/format";
 import { useSpeech } from "@/lib/use-speech";
 import { parseVoice } from "@/lib/voice-parse";
-import type { Category, TxStatus, TxType, Wallet } from "@/lib/types";
+import type {
+  Category,
+  Transaction,
+  TxStatus,
+  TxType,
+  Wallet,
+} from "@/lib/types";
 
 interface Props {
   wallets: Wallet[];
   categories: Category[];
   budgets: BudgetInfo[];
+  initial?: Transaction;
   onSubmit: (input: TransactionInput) => Promise<void>;
 }
 
-export function TransactionForm({ wallets, categories, budgets, onSubmit }: Props) {
-  const [type, setType] = useState<TxType>("expense");
-  const [status, setStatus] = useState<TxStatus>("actual");
-  const [amount, setAmount] = useState("");
-  const [walletId, setWalletId] = useState(wallets[0]?.id ?? "");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState(today());
+export function TransactionForm({
+  wallets,
+  categories,
+  budgets,
+  initial,
+  onSubmit,
+}: Props) {
+  const [type, setType] = useState<TxType>(initial?.type ?? "expense");
+  const [status, setStatus] = useState<TxStatus>(initial?.status ?? "actual");
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
+  const [walletId, setWalletId] = useState(
+    initial?.wallet_id ?? wallets[0]?.id ?? ""
+  );
+  const [categoryId, setCategoryId] = useState<string | null>(
+    initial?.category_id ?? null
+  );
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [date, setDate] = useState(
+    initial?.actual_date ?? initial?.planned_date ?? today()
+  );
   const [saving, setSaving] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
 
@@ -42,7 +61,7 @@ export function TransactionForm({ wallets, categories, budgets, onSubmit }: Prop
     [categories, type]
   );
 
-  const value = Number(amount.replace(",", "."));
+  const value = Number(amount.replace(",", ".").replace(/\s/g, ""));
   const valid = value > 0 && walletId !== "";
 
   const budgetHint = useMemo(() => {
@@ -50,8 +69,17 @@ export function TransactionForm({ wallets, categories, budgets, onSubmit }: Prop
       return null;
     }
     const info = budgets.find((b) => b.category_id === categoryId);
-    return info ? statusFrom(info.spent + value, info.limit) : null;
-  }, [type, status, categoryId, value, budgets]);
+    if (!info) return null;
+    // при редактировании старая сумма уже входит в «потрачено»
+    const already =
+      initial &&
+      initial.status === "actual" &&
+      initial.type === "expense" &&
+      initial.category_id === categoryId
+        ? initial.amount
+        : 0;
+    return statusFrom(info.spent - already + value, info.limit);
+  }, [type, status, categoryId, value, budgets, initial]);
 
   const changeType = (t: TxType) => {
     setType(t);
@@ -70,7 +98,7 @@ export function TransactionForm({ wallets, categories, budgets, onSubmit }: Prop
     const missing: string[] = [];
     if (r.amount === null) missing.push("сумму");
     if (!r.categoryId) missing.push("категорию");
-    if (!r.walletId) missing.push("конверт");
+    if (!r.walletId) missing.push("счёт");
     setVoiceNote(
       missing.length > 0
         ? `Распознано: «${r.heard}». Не нашёл ${missing.join(", ")}, выбери вручную.`
@@ -106,7 +134,7 @@ export function TransactionForm({ wallets, categories, budgets, onSubmit }: Prop
   };
 
   const chip = (active: boolean) =>
-    `rounded-full border px-3.5 py-1.5 text-sm ${
+    `rounded-full border px-3.5 py-2 text-sm ${
       active ? "border-foreground bg-foreground text-background" : ""
     }`;
 
@@ -135,7 +163,7 @@ export function TransactionForm({ wallets, categories, budgets, onSubmit }: Prop
           onChange={(e) => setAmount(e.target.value)}
           placeholder="0"
           inputMode="decimal"
-          autoFocus
+          autoFocus={!initial}
           className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-4 text-center text-3xl font-bold"
         />
         {speech.supported && (
@@ -197,7 +225,7 @@ export function TransactionForm({ wallets, categories, budgets, onSubmit }: Prop
       )}
 
       <div>
-        <p className="mb-2 text-sm text-muted-foreground">Конверт</p>
+        <p className="mb-2 text-sm text-muted-foreground">Счёт</p>
         <div className="flex flex-wrap gap-2">
           {wallets.map((w) => (
             <button
@@ -236,7 +264,11 @@ export function TransactionForm({ wallets, categories, budgets, onSubmit }: Prop
         onClick={() => void submit()}
         disabled={!valid || saving}
       >
-        {status === "planned" ? "Добавить в план" : "Сохранить"}
+        {initial
+          ? "Сохранить изменения"
+          : status === "planned"
+            ? "Добавить в план"
+            : "Сохранить"}
       </Button>
     </div>
   );

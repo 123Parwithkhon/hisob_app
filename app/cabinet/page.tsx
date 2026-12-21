@@ -3,27 +3,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUpRight,
-  Check,
   ChevronRight,
+  Clock,
   Eye,
   EyeOff,
   Plus,
-  Trash2,
+  TrendingUp,
 } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { DebtsSummary } from "@/components/debts-summary";
+import { TransferRow, TxRow } from "@/components/operation-rows";
 import { TransactionForm } from "@/components/transaction-form";
+import { UndoToast } from "@/components/undo-toast";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  calcBudget,
-  levelMessage,
-  statusFrom,
-  type BudgetInfo,
-} from "@/lib/budgets-calc";
+import { levelMessage, statusFrom, toBudgetInfos } from "@/lib/budgets-calc";
 import {
   budgetRepo,
   categoryRepo,
@@ -32,8 +25,9 @@ import {
   walletRepo,
 } from "@/lib/data";
 import type { TransactionInput } from "@/lib/data/transactions";
-import { formatDate, maskMoney } from "@/lib/format";
+import { maskMoney } from "@/lib/format";
 import { useHideAmounts } from "@/lib/use-hide";
+import { useUndo } from "@/lib/use-undo";
 import { groupWallets, splitTotals } from "@/lib/wallet-kinds";
 import type {
   Budget,
@@ -57,7 +51,9 @@ export default function CabinetPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [txSheet, setTxSheet] = useState(false);
+  const [editTx, setEditTx] = useState<Transaction | null>(null);
   const [hidden, toggleHidden] = useHideAmounts();
+  const undo = useUndo();
 
   const refresh = useCallback(async () => {
     try {
@@ -99,16 +95,8 @@ export default function CabinetPage() {
   );
   const groups = useMemo(() => groupWallets(wallets), [wallets]);
   const totals = useMemo(() => splitTotals(wallets), [wallets]);
-
-  const budgetInfos = useMemo<BudgetInfo[]>(
-    () =>
-      budgets
-        .filter((b) => b.is_active)
-        .map((b) => ({
-          category_id: b.category_id,
-          limit: b.limit_amount,
-          spent: calcBudget(b, transactions).spent,
-        })),
+  const budgetInfos = useMemo(
+    () => toBudgetInfos(budgets, transactions),
     [budgets, transactions]
   );
 
@@ -143,6 +131,10 @@ export default function CabinetPage() {
     return items.sort((a, b) => b.sort.localeCompare(a.sort)).slice(0, 15);
   }, [transactions, transfers]);
 
+  const formWallets = editTx
+    ? wallets.filter((w) => !w.archived || w.id === editTx.wallet_id)
+    : activeWallets;
+
   const createTransaction = async (input: TransactionInput) => {
     let warning: string | null = null;
     if (input.type === "expense" && input.status === "actual" && input.category_id) {
@@ -161,122 +153,58 @@ export default function CabinetPage() {
     await refresh();
   };
 
+  const saveEdit = async (input: TransactionInput) => {
+    if (!editTx) return;
+    await transactionRepo.update(editTx.id, input);
+    setEditTx(null);
+    await refresh();
+  };
+
   const markDone = async (id: string) => {
     await transactionRepo.markDone(id);
     await refresh();
   };
 
-  const removeTx = async (id: string) => {
-    if (!window.confirm("Удалить операцию?")) return;
-    await transactionRepo.remove(id);
+  const removeTx = async (tx: Transaction) => {
+    await transactionRepo.remove(tx.id);
+    undo.show({
+      message: "Операция удалена",
+      undo: async () => {
+        await transactionRepo.restore(tx);
+        await refresh();
+      },
+    });
     await refresh();
   };
 
-  const removeTransfer = async (id: string) => {
-    if (!window.confirm("Удалить перевод? Балансы вернутся как были.")) return;
-    await transferRepo.remove(id);
+  const removeTransfer = async (tr: Transfer) => {
+    await transferRepo.remove(tr.id);
+    undo.show({
+      message: "Перевод удалён",
+      undo: async () => {
+        await transferRepo.restore(tr);
+        await refresh();
+      },
+    });
     await refresh();
   };
 
-  const renderTx = (t: Transaction, isPlan: boolean) => {
-    const category = t.category_id ? categoryById.get(t.category_id) : undefined;
-    const wallet = walletById.get(t.wallet_id);
-    const isIncome = t.type === "income";
-    const Arrow = isIncome ? ArrowDownLeft : ArrowUpRight;
-
-    return (
-      <Card key={t.id} className="flex items-center gap-3 p-3">
-        <div
-          className={`rounded-full p-2 ${
-            isIncome ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-          }`}
-        >
-          <Arrow className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">
-            {t.title ?? category?.name ?? "Без названия"}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {[category?.name, wallet?.name, formatDate(t.actual_date ?? t.planned_date)]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        <div className="text-right">
-          <p
-            className={`font-semibold ${
-              isIncome ? "text-green-600" : "text-red-600"
-            }`}
-          >
-            {isIncome ? "+" : "−"}
-            {maskMoney(t.amount, hidden)}
-          </p>
-          <div className="mt-1 flex justify-end gap-1.5">
-            {isPlan && (
-              <button
-                type="button"
-                aria-label="Выполнено"
-                onClick={() => void markDone(t.id)}
-                className="rounded-md bg-green-600 p-2 text-white"
-              >
-                <Check className="h-4 w-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              aria-label="Удалить"
-              onClick={() => void removeTx(t.id)}
-              className="rounded-md bg-muted p-2"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </Card>
-    );
-  };
-
-  const renderTransfer = (tr: Transfer) => (
-    <Card key={tr.id} className="flex items-center gap-3 p-3">
-      <div className="rounded-full bg-blue-100 p-2 text-blue-700">
-        <ArrowLeftRight className="h-5 w-5" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">Перевод</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {[
-            `${walletById.get(tr.from_wallet_id)?.name ?? "?"} → ${
-              walletById.get(tr.to_wallet_id)?.name ?? "?"
-            }`,
-            formatDate(tr.transfer_date),
-            tr.note,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      </div>
-      <div className="text-right">
-        <p className="font-semibold text-blue-600">
-          {maskMoney(tr.amount, hidden)}
-        </p>
-        <div className="mt-1 flex justify-end">
-          <button
-            type="button"
-            aria-label="Удалить перевод"
-            onClick={() => void removeTransfer(tr.id)}
-            className="rounded-md bg-muted p-2"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </Card>
+  const row = (t: Transaction) => (
+    <TxRow
+      key={t.id}
+      tx={t}
+      category={t.category_id ? categoryById.get(t.category_id) : undefined}
+      wallet={walletById.get(t.wallet_id)}
+      hidden={hidden}
+      onOpen={setEditTx}
+      onDone={markDone}
+      onDelete={(x) => void removeTx(x)}
+    />
   );
 
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 pb-40 pt-6">
-      <header className="mb-6 flex items-start justify-between gap-3">
+    <main className="mx-auto min-h-screen w-full max-w-md overflow-x-hidden px-4 pb-40 pt-6">
+      <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">Общий баланс</p>
           <h1 className="truncate text-3xl font-bold tracking-tight">
@@ -302,6 +230,21 @@ export default function CabinetPage() {
           {hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </button>
       </header>
+
+      <div className="mb-6 grid grid-cols-2 gap-3">
+        <Link
+          href="/cabinet/history"
+          className="flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium active:bg-muted"
+        >
+          <Clock className="h-4 w-4" /> История
+        </Link>
+        <Link
+          href="/cabinet/reports"
+          className="flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium active:bg-muted"
+        >
+          <TrendingUp className="h-4 w-4" /> Отчёты
+        </Link>
+      </div>
 
       <DebtsSummary hidden={hidden} />
 
@@ -380,12 +323,20 @@ export default function CabinetPage() {
       {planned.length > 0 && (
         <section className="mb-8">
           <h2 className="mb-3 text-lg font-semibold">План</h2>
-          <div className="space-y-2">{planned.map((t) => renderTx(t, true))}</div>
+          <div className="space-y-2">{planned.map(row)}</div>
         </section>
       )}
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Последние операции</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Последние операции</h2>
+          <Link
+            href="/cabinet/history"
+            className="flex items-center text-sm font-medium text-primary"
+          >
+            Все <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
         {feed.length === 0 && !loading ? (
           <p className="text-sm text-muted-foreground">
             Пока пусто. Нажми «+» и добавь первую трату.
@@ -393,9 +344,18 @@ export default function CabinetPage() {
         ) : (
           <div className="space-y-2">
             {feed.map((item) =>
-              item.kind === "tx"
-                ? renderTx(item.tx, false)
-                : renderTransfer(item.tr)
+              item.kind === "tx" ? (
+                row(item.tx)
+              ) : (
+                <TransferRow
+                  key={item.tr.id}
+                  transfer={item.tr}
+                  from={walletById.get(item.tr.from_wallet_id)}
+                  to={walletById.get(item.tr.to_wallet_id)}
+                  hidden={hidden}
+                  onDelete={(t) => void removeTransfer(t)}
+                />
+              )
             )}
           </div>
         )}
@@ -403,7 +363,7 @@ export default function CabinetPage() {
 
       <Button
         size="icon"
-        aria-label="Добавить транзакцию"
+        aria-label="Добавить операцию"
         onClick={() => setTxSheet(true)}
         disabled={activeWallets.length === 0}
         className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-lg"
@@ -423,6 +383,25 @@ export default function CabinetPage() {
           onSubmit={createTransaction}
         />
       </BottomSheet>
+
+      <BottomSheet
+        open={editTx !== null}
+        onClose={() => setEditTx(null)}
+        title="Изменить операцию"
+      >
+        {editTx && (
+          <TransactionForm
+            key={editTx.id}
+            wallets={formWallets}
+            categories={categories}
+            budgets={budgetInfos}
+            initial={editTx}
+            onSubmit={saveEdit}
+          />
+        )}
+      </BottomSheet>
+
+      <UndoToast state={undo.state} onClose={undo.dismiss} />
     </main>
   );
 }

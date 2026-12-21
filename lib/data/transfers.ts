@@ -14,6 +14,7 @@ export interface TransferRepository {
   list(): Promise<Transfer[]>;
   create(input: TransferInput): Promise<Transfer>;
   remove(id: string): Promise<void>;
+  restore(transfer: Transfer): Promise<void>;
 }
 
 const KEY = "hisob:transfers";
@@ -53,5 +54,13 @@ export const localTransferRepo: TransferRepository = {
     writeList(KEY, items.filter((x) => x.id !== id));
     adjustWalletBalance(t.from_wallet_id, t.amount);
     adjustWalletBalance(t.to_wallet_id, -t.amount);
+  },
+
+  async restore(transfer) {
+    const items = read();
+    if (items.some((x) => x.id === transfer.id)) return;
+    writeList(KEY, [...items, transfer]);
+    adjustWalletBalance(transfer.from_wallet_id, -transfer.amount);
+    adjustWalletBalance(transfer.to_wallet_id, transfer.amount);
   },
 };

@@ -81,3 +81,16 @@ export const levelMessage = (l: BudgetLevel): string =>
     : l === "warning"
       ? "Вы близки к лимиту"
       : "В пределах бюджета";
+
+      export function toBudgetInfos(
+  budgets: Budget[],
+  transactions: Transaction[]
+): BudgetInfo[] {
+  return budgets
+    .filter((b) => b.is_active)
+    .map((b) => ({
+      category_id: b.category_id,
+      limit: b.limit_amount,
+      spent: calcBudget(b, transactions).spent,
+    }));
+}

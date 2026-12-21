@@ -15,8 +15,10 @@ export interface TransactionInput {
 export interface TransactionRepository {
   list(): Promise<Transaction[]>;
   create(input: TransactionInput): Promise<Transaction>;
+  update(id: string, input: TransactionInput): Promise<Transaction>;
   markDone(id: string): Promise<void>;
   remove(id: string): Promise<void>;
+  restore(tx: Transaction): Promise<void>;
 }
 
 const KEY = "hisob:transactions";
@@ -30,7 +32,7 @@ function delta(t: Pick<Transaction, "type" | "status" | "amount">): number {
 }
 
 const sortKey = (t: Transaction): string =>
-  t.actual_date ?? t.planned_date ?? t.created_at;
+  `${t.actual_date ?? t.planned_date ?? ""}|${t.created_at}`;
 
 export const localTransactionRepo: TransactionRepository = {
   async list() {
@@ -59,6 +61,28 @@ export const localTransactionRepo: TransactionRepository = {
     return tx;
   },
 
+  async update(id, input) {
+    const items = read();
+    const old = items.find((t) => t.id === id);
+    if (!old) throw new Error("Операция не найдена");
+    const next: Transaction = {
+      ...old,
+      wallet_id: input.wallet_id,
+      category_id: input.category_id,
+      amount: input.amount,
+      type: input.type,
+      status: input.status,
+      planned_date: input.status === "planned" ? input.date : null,
+      actual_date: input.status === "actual" ? input.date : null,
+      title: input.title.trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+    writeList(KEY, items.map((t) => (t.id === id ? next : t)));
+    adjustWalletBalance(old.wallet_id, -delta(old));
+    adjustWalletBalance(next.wallet_id, delta(next));
+    return next;
+  },
+
   async markDone(id) {
     const items = read();
     const tx = items.find((t) => t.id === id);
@@ -79,5 +103,12 @@ export const localTransactionRepo: TransactionRepository = {
     if (!tx) return;
     writeList(KEY, items.filter((t) => t.id !== id));
     adjustWalletBalance(tx.wallet_id, -delta(tx));
+  },
+
+  async restore(tx) {
+    const items = read();
+    if (items.some((t) => t.id === tx.id)) return;
+    writeList(KEY, [...items, tx]);
+    adjustWalletBalance(tx.wallet_id, delta(tx));
   },
 };
