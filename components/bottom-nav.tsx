@@ -8,11 +8,13 @@ import {
   Target,
   TrendingUp,
   User,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/cabinet", label: "Главная", icon: Home },
+  { href: "/cabinet/wallets", label: "Счета", icon: Wallet },
   { href: "/cabinet/debts", label: "Долги", icon: PiggyBank },
   { href: "/cabinet/budgets", label: "Бюджеты", icon: TrendingUp },
   { href: "/cabinet/goals", label: "Цели", icon: Target },
@@ -35,12 +37,12 @@ export function BottomNav() {
             <Link
               key={href}
               href={href}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs ${
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${
                 active ? "font-semibold text-primary" : "text-muted-foreground"
               }`}
             >
               <Icon className="h-5 w-5" />
-              {label}
+              <span className="max-w-full truncate">{label}</span>
             </Link>
           );
         })}

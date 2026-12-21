@@ -26,24 +26,26 @@ export function BackupPanel() {
   };
 
   return (
-    <div className="mb-3 rounded-lg border p-4">
+    <section className="mb-3 w-full min-w-0 rounded-lg border p-4 text-left">
       <p className="font-medium">Резервная копия</p>
-      <p className="mb-3 text-sm text-muted-foreground">
+      <p className="mb-3 mt-1 break-words text-sm text-muted-foreground">
         Данные хранятся только на этом устройстве. Сохраняй файл раз в неделю и
-        держи его в надёжном месте: в нём есть вся твоя история.
+        держи его в надёжном месте: в нём вся твоя история.
       </p>
-      <div className="flex gap-2">
-        <Button className="flex-1" onClick={downloadBackup}>
-          <Download className="h-4 w-4" /> Скачать
+
+      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+        <Button className="h-11 w-full" onClick={downloadBackup}>
+          <Download className="h-4 w-4 shrink-0" /> Скачать
         </Button>
         <Button
           variant="outline"
-          className="flex-1"
+          className="h-11 w-full"
           onClick={() => fileRef.current?.click()}
         >
-          <Upload className="h-4 w-4" /> Восстановить
+          <Upload className="h-4 w-4 shrink-0" /> Восстановить
         </Button>
       </div>
+
       <input
         ref={fileRef}
         type="file"
@@ -51,7 +53,9 @@ export function BackupPanel() {
         className="hidden"
         onChange={(e) => void onFile(e)}
       />
-      {message && <p className="mt-3 text-sm text-muted-foreground">{message}</p>}
-    </div>
+      {message && (
+        <p className="mt-3 break-words text-sm text-muted-foreground">{message}</p>
+      )}
+    </section>
   );
 }

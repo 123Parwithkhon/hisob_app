@@ -28,7 +28,7 @@ export function BottomSheet({ open, onClose, title, children }: Props) {
       onClick={onClose}
     >
       <div
-        className="mx-auto max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-background p-4 pb-8"
+        className="mx-auto max-h-[92vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-background p-4 pb-[calc(2rem_+_env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -37,7 +37,7 @@ export function BottomSheet({ open, onClose, title, children }: Props) {
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="rounded-full p-2 hover:bg-muted"
+            className="rounded-full p-2.5 hover:bg-muted"
           >
             <X className="h-5 w-5" />
           </button>

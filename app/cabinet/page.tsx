@@ -1,11 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Check, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { DebtsSummary } from "@/components/debts-summary";
 import { TransactionForm } from "@/components/transaction-form";
-import { WalletForm } from "@/components/wallet-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -18,37 +28,51 @@ import {
   budgetRepo,
   categoryRepo,
   transactionRepo,
+  transferRepo,
   walletRepo,
 } from "@/lib/data";
 import type { TransactionInput } from "@/lib/data/transactions";
-import type { WalletInput } from "@/lib/data/wallets";
-import { formatDate, formatMoney } from "@/lib/format";
-import { WALLET_ICONS } from "@/lib/icons";
-import type { Budget, Category, Transaction, Wallet } from "@/lib/types";
+import { formatDate, maskMoney } from "@/lib/format";
+import { useHideAmounts } from "@/lib/use-hide";
+import { groupWallets, splitTotals } from "@/lib/wallet-kinds";
+import type {
+  Budget,
+  Category,
+  Transaction,
+  Transfer,
+  Wallet,
+} from "@/lib/types";
+
+type FeedItem =
+  | { kind: "tx"; sort: string; tx: Transaction }
+  | { kind: "transfer"; sort: string; tr: Transfer };
 
 export default function CabinetPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [walletSheet, setWalletSheet] = useState(false);
   const [txSheet, setTxSheet] = useState(false);
+  const [hidden, toggleHidden] = useHideAmounts();
 
   const refresh = useCallback(async () => {
     try {
-      const [w, c, t, b] = await Promise.all([
+      const [w, c, t, b, tr] = await Promise.all([
         walletRepo.list(),
         categoryRepo.list(),
         transactionRepo.list(),
         budgetRepo.list(),
+        transferRepo.list(),
       ]);
       setWallets(w);
       setCategories(c);
       setTransactions(t);
       setBudgets(b);
+      setTransfers(tr);
       setError(null);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Ошибка загрузки");
@@ -69,6 +93,12 @@ export default function CabinetPage() {
     () => new Map(categories.map((c) => [c.id, c])),
     [categories]
   );
+  const activeWallets = useMemo(
+    () => wallets.filter((w) => !w.archived),
+    [wallets]
+  );
+  const groups = useMemo(() => groupWallets(wallets), [wallets]);
+  const totals = useMemo(() => splitTotals(wallets), [wallets]);
 
   const budgetInfos = useMemo<BudgetInfo[]>(
     () =>
@@ -90,18 +120,28 @@ export default function CabinetPage() {
     }))
     .filter((a) => a.status.level !== "ok");
 
-  const total = wallets.reduce((sum, w) => sum + w.balance, 0);
   const planned = transactions.filter((t) => t.status === "planned");
-  const recent = transactions.filter((t) => t.status === "actual").slice(0, 10);
   const plannedExpenses = planned
     .filter((t) => t.type === "expense")
     .reduce((sum, t) => sum + t.amount, 0);
 
-  const createWallet = async (input: WalletInput) => {
-    await walletRepo.create(input);
-    setWalletSheet(false);
-    await refresh();
-  };
+  const feed = useMemo<FeedItem[]>(() => {
+    const items: FeedItem[] = [
+      ...transactions
+        .filter((t) => t.status === "actual")
+        .map((tx) => ({
+          kind: "tx" as const,
+          sort: `${tx.actual_date ?? ""}|${tx.created_at}`,
+          tx,
+        })),
+      ...transfers.map((tr) => ({
+        kind: "transfer" as const,
+        sort: `${tr.transfer_date}|${tr.created_at}`,
+        tr,
+      })),
+    ];
+    return items.sort((a, b) => b.sort.localeCompare(a.sort)).slice(0, 15);
+  }, [transactions, transfers]);
 
   const createTransaction = async (input: TransactionInput) => {
     let warning: string | null = null;
@@ -129,6 +169,12 @@ export default function CabinetPage() {
   const removeTx = async (id: string) => {
     if (!window.confirm("Удалить операцию?")) return;
     await transactionRepo.remove(id);
+    await refresh();
+  };
+
+  const removeTransfer = async (id: string) => {
+    if (!window.confirm("Удалить перевод? Балансы вернутся как были.")) return;
+    await transferRepo.remove(id);
     await refresh();
   };
 
@@ -164,15 +210,15 @@ export default function CabinetPage() {
             }`}
           >
             {isIncome ? "+" : "−"}
-            {formatMoney(t.amount)}
+            {maskMoney(t.amount, hidden)}
           </p>
-          <div className="mt-1 flex justify-end gap-1">
+          <div className="mt-1 flex justify-end gap-1.5">
             {isPlan && (
               <button
                 type="button"
                 aria-label="Выполнено"
                 onClick={() => void markDone(t.id)}
-                className="rounded-md bg-green-600 p-1.5 text-white"
+                className="rounded-md bg-green-600 p-2 text-white"
               >
                 <Check className="h-4 w-4" />
               </button>
@@ -181,7 +227,7 @@ export default function CabinetPage() {
               type="button"
               aria-label="Удалить"
               onClick={() => void removeTx(t.id)}
-              className="rounded-md bg-muted p-1.5"
+              className="rounded-md bg-muted p-2"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -191,19 +237,73 @@ export default function CabinetPage() {
     );
   };
 
+  const renderTransfer = (tr: Transfer) => (
+    <Card key={tr.id} className="flex items-center gap-3 p-3">
+      <div className="rounded-full bg-blue-100 p-2 text-blue-700">
+        <ArrowLeftRight className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">Перевод</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {[
+            `${walletById.get(tr.from_wallet_id)?.name ?? "?"} → ${
+              walletById.get(tr.to_wallet_id)?.name ?? "?"
+            }`,
+            formatDate(tr.transfer_date),
+            tr.note,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      <div className="text-right">
+        <p className="font-semibold text-blue-600">
+          {maskMoney(tr.amount, hidden)}
+        </p>
+        <div className="mt-1 flex justify-end">
+          <button
+            type="button"
+            aria-label="Удалить перевод"
+            onClick={() => void removeTransfer(tr.id)}
+            className="rounded-md bg-muted p-2"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </Card>
+  );
+
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 pb-40 pt-6">
-      <header className="mb-6">
-        <p className="text-sm text-muted-foreground">Общий баланс</p>
-        <h1 className="text-3xl font-bold tracking-tight">{formatMoney(total)}</h1>
-        {plannedExpenses > 0 && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            В плане расходов: {formatMoney(plannedExpenses)}
-          </p>
-        )}
+      <header className="mb-6 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground">Общий баланс</p>
+          <h1 className="truncate text-3xl font-bold tracking-tight">
+            {maskMoney(totals.included, hidden)}
+          </h1>
+          {totals.excluded !== 0 && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Вне общего баланса: {maskMoney(totals.excluded, hidden)}
+            </p>
+          )}
+          {plannedExpenses > 0 && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              В плане расходов: {maskMoney(plannedExpenses, hidden)}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={toggleHidden}
+          aria-label={hidden ? "Показать суммы" : "Скрыть суммы"}
+          className="shrink-0 rounded-full border p-2.5"
+        >
+          {hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+        </button>
       </header>
 
-      <DebtsSummary />
+      <DebtsSummary hidden={hidden} />
 
       {notice && (
         <div className="mb-4 flex items-start justify-between gap-2 rounded-xl bg-yellow-50 p-3 text-sm text-yellow-800">
@@ -234,42 +334,45 @@ export default function CabinetPage() {
       {error && <p className="mb-4 text-sm text-red-500">Ошибка: {error}</p>}
 
       <section className="mb-8">
-        <h2 className="mb-3 text-lg font-semibold">Конверты</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Счета</h2>
+          <Link
+            href="/cabinet/wallets"
+            className="flex items-center text-sm font-medium text-primary"
+          >
+            Все счета <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
         {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
+          <div className="grid grid-cols-2 gap-3">
+            {[1, 2].map((i) => (
               <div key={i} className="h-20 animate-pulse rounded-xl bg-muted" />
             ))}
           </div>
+        ) : groups.length === 0 ? (
+          <Link
+            href="/cabinet/wallets"
+            className="block rounded-xl border-2 border-dashed p-4 text-center text-sm text-muted-foreground"
+          >
+            Добавь первый счёт
+          </Link>
         ) : (
-          <div className="space-y-3">
-            {wallets.map((wallet) => {
-              const Icon = WALLET_ICONS[wallet.icon] ?? WALLET_ICONS.wallet;
-              return (
-                <Card
-                  key={wallet.id}
-                  className="flex items-center justify-between border-0 p-4 text-white shadow-md"
-                  style={{ backgroundColor: wallet.color }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-full bg-white/20 p-2.5">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <span className="text-base font-medium">{wallet.name}</span>
-                  </div>
-                  <span className="text-lg font-bold">
-                    {formatMoney(wallet.balance)}
-                  </span>
-                </Card>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setWalletSheet(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-muted-foreground"
-            >
-              <Plus className="h-5 w-5" /> Новый конверт
-            </button>
+          <div className="grid grid-cols-2 gap-3">
+            {groups.map((g) => (
+              <Link
+                key={g.kind}
+                href="/cabinet/wallets"
+                className="rounded-xl border p-3 active:bg-muted"
+              >
+                <p className="text-xs text-muted-foreground">{g.label}</p>
+                <p className="truncate text-lg font-bold">
+                  {maskMoney(g.total, hidden)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  счетов: {g.items.length}
+                </p>
+              </Link>
+            ))}
           </div>
         )}
       </section>
@@ -283,12 +386,18 @@ export default function CabinetPage() {
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Последние операции</h2>
-        {recent.length === 0 && !loading ? (
+        {feed.length === 0 && !loading ? (
           <p className="text-sm text-muted-foreground">
             Пока пусто. Нажми «+» и добавь первую трату.
           </p>
         ) : (
-          <div className="space-y-2">{recent.map((t) => renderTx(t, false))}</div>
+          <div className="space-y-2">
+            {feed.map((item) =>
+              item.kind === "tx"
+                ? renderTx(item.tx, false)
+                : renderTransfer(item.tr)
+            )}
+          </div>
         )}
       </section>
 
@@ -296,19 +405,11 @@ export default function CabinetPage() {
         size="icon"
         aria-label="Добавить транзакцию"
         onClick={() => setTxSheet(true)}
-        disabled={wallets.length === 0}
+        disabled={activeWallets.length === 0}
         className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-lg"
       >
         <Plus className="h-7 w-7" />
       </Button>
-
-      <BottomSheet
-        open={walletSheet}
-        onClose={() => setWalletSheet(false)}
-        title="Новый конверт"
-      >
-        <WalletForm onSubmit={createWallet} />
-      </BottomSheet>
 
       <BottomSheet
         open={txSheet}
@@ -316,7 +417,7 @@ export default function CabinetPage() {
         title="Новая операция"
       >
         <TransactionForm
-          wallets={wallets}
+          wallets={activeWallets}
           categories={categories}
           budgets={budgetInfos}
           onSubmit={createTransaction}

@@ -24,7 +24,7 @@ export default function GoalsPage() {
     const [g, c, w] = await Promise.all([
       goalRepo.list(),
       goalRepo.listContributions(),
-      walletRepo.list(),
+      walletRepo.listActive(),
     ]);
     setGoals(g);
     setContributions(c);

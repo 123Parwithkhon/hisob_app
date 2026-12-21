@@ -5,9 +5,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { debtRepo } from "@/lib/data";
 import { calcDebt } from "@/lib/debts-calc";
-import { formatMoney } from "@/lib/format";
+import { maskMoney } from "@/lib/format";
 
-export function DebtsSummary() {
+export function DebtsSummary({ hidden = false }: { hidden?: boolean }) {
   const [owe, setOwe] = useState(0);
   const [owed, setOwed] = useState(0);
   const [count, setCount] = useState(0);
@@ -46,11 +46,11 @@ export function DebtsSummary() {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-red-50 p-3 text-red-700">
             <p className="text-xs">Я должен</p>
-            <p className="font-bold">{formatMoney(owe)}</p>
+            <p className="font-bold">{maskMoney(owe, hidden)}</p>
           </div>
           <div className="rounded-xl bg-green-50 p-3 text-green-700">
             <p className="text-xs">Мне должны</p>
-            <p className="font-bold">{formatMoney(owed)}</p>
+            <p className="font-bold">{maskMoney(owed, hidden)}</p>
           </div>
         </div>
       )}

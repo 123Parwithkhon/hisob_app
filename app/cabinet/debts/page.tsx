@@ -24,7 +24,7 @@ export default function DebtsPage() {
     const [d, p, w] = await Promise.all([
       debtRepo.list(),
       debtRepo.listPayments(),
-      walletRepo.list(),
+      walletRepo.listActive(),
     ]);
     setDebts(d);
     setPayments(p);

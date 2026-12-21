@@ -1,5 +1,6 @@
 export type TxType = "income" | "expense";
 export type TxStatus = "planned" | "actual";
+export type WalletKind = "card" | "envelope" | "savings" | "deposit" | "cash";
 
 export interface Wallet {
   id: string;
@@ -9,7 +10,13 @@ export interface Wallet {
   icon: string;
   balance: number;
   created_at: string;
+  kind?: WalletKind;
+  last4?: string | null;
+  note?: string | null;
+  archived?: boolean;
+  exclude_from_total?: boolean;
 }
+
 
 export interface Category {
   id: string;
@@ -96,6 +103,16 @@ export interface GoalContribution {
   goal_id: string;
   amount: number;
   contribution_date: string;
+  note: string | null;
+  created_at: string;
+}
+export interface Transfer {
+  id: string;
+  user_id: string;
+  from_wallet_id: string;
+  to_wallet_id: string;
+  amount: number;
+  transfer_date: string;
   note: string | null;
   created_at: string;
 }
