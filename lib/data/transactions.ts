@@ -34,6 +34,14 @@ function delta(t: Pick<Transaction, "type" | "status" | "amount">): number {
 const sortKey = (t: Transaction): string =>
   `${t.actual_date ?? t.planned_date ?? ""}|${t.created_at}`;
 
+/**
+ * Добавляет плановые операции одним синхронным действием.
+ * Баланс не меняется: плановые операции на него не влияют.
+ */
+export function appendPlanned(items: Transaction[]): void {
+  if (items.length > 0) writeList(KEY, [...read(), ...items]);
+}
+
 export const localTransactionRepo: TransactionRepository = {
   async list() {
     return read().sort((a, b) => sortKey(b).localeCompare(sortKey(a)));

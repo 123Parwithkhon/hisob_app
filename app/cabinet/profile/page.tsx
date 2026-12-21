@@ -50,6 +50,14 @@ export default function ProfilePage() {
         <ChevronRight className="h-5 w-5 text-muted-foreground" />
       </Link>
 
+      <Link
+        href="/cabinet/recurring"
+        className="mb-3 flex items-center justify-between rounded-lg border p-4 text-base font-medium active:bg-muted"
+      >
+        Повторяющиеся операции
+        <ChevronRight className="h-5 w-5 text-muted-foreground" />
+      </Link>
+
       <BackupPanel />
 
       <Button

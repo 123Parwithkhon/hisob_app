@@ -15,11 +15,14 @@ import { DebtsSummary } from "@/components/debts-summary";
 import { TransferRow, TxRow } from "@/components/operation-rows";
 import { TransactionForm } from "@/components/transaction-form";
 import { UndoToast } from "@/components/undo-toast";
+import { UpcomingBlock } from "@/components/upcoming-block";
 import { Button } from "@/components/ui/button";
 import { levelMessage, statusFrom, toBudgetInfos } from "@/lib/budgets-calc";
 import {
   budgetRepo,
   categoryRepo,
+  debtRepo,
+  recurringRepo,
   transactionRepo,
   transferRepo,
   walletRepo,
@@ -28,10 +31,15 @@ import type { TransactionInput } from "@/lib/data/transactions";
 import { maskMoney } from "@/lib/format";
 import { useHideAmounts } from "@/lib/use-hide";
 import { useUndo } from "@/lib/use-undo";
+import { today } from "@/lib/data/store";
+import { addDays, forecastMonthEnd, txDate } from "@/lib/recurring-calc";
 import { groupWallets, splitTotals } from "@/lib/wallet-kinds";
 import type {
   Budget,
   Category,
+  Debt,
+  DebtPayment,
+  Recurring,
   Transaction,
   Transfer,
   Wallet,
@@ -47,6 +55,9 @@ export default function CabinetPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [rules, setRules] = useState<Recurring[]>([]);
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [payments, setPayments] = useState<DebtPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,18 +68,24 @@ export default function CabinetPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const [w, c, t, b, tr] = await Promise.all([
+      const [w, c, t, b, tr, r, d, p] = await Promise.all([
         walletRepo.list(),
         categoryRepo.list(),
         transactionRepo.list(),
         budgetRepo.list(),
         transferRepo.list(),
+        recurringRepo.list(),
+        debtRepo.list(),
+        debtRepo.listPayments(),
       ]);
       setWallets(w);
       setCategories(c);
       setTransactions(t);
       setBudgets(b);
       setTransfers(tr);
+      setRules(r);
+      setDebts(d);
+      setPayments(p);
       setError(null);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Ошибка загрузки");
@@ -79,6 +96,9 @@ export default function CabinetPage() {
 
   useEffect(() => {
     void refresh();
+    const onGenerated = () => void refresh();
+    window.addEventListener("hisob:generated", onGenerated);
+    return () => window.removeEventListener("hisob:generated", onGenerated);
   }, [refresh]);
 
   const walletById = useMemo(
@@ -112,6 +132,12 @@ export default function CabinetPage() {
   const plannedExpenses = planned
     .filter((t) => t.type === "expense")
     .reduce((sum, t) => sum + t.amount, 0);
+
+  const weekEnd = addDays(today(), 7);
+  const byDate = (a: Transaction, b: Transaction) => txDate(a).localeCompare(txDate(b));
+  const soonPlanned = planned.filter((t) => txDate(t) <= weekEnd).sort(byDate);
+  const laterPlanned = planned.filter((t) => txDate(t) > weekEnd).sort(byDate);
+  const forecast = forecastMonthEnd(wallets, planned, rules);
 
   const feed = useMemo<FeedItem[]>(() => {
     const items: FeedItem[] = [
@@ -320,10 +346,22 @@ export default function CabinetPage() {
         )}
       </section>
 
-      {planned.length > 0 && (
+      {!loading && (
+        <UpcomingBlock
+          planned={soonPlanned}
+          rules={rules}
+          debts={debts}
+          payments={payments}
+          forecast={forecast}
+          hidden={hidden}
+          renderTx={row}
+        />
+      )}
+
+      {laterPlanned.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-lg font-semibold">План</h2>
-          <div className="space-y-2">{planned.map(row)}</div>
+          <h2 className="mb-3 text-lg font-semibold">Позже в плане</h2>
+          <div className="space-y-2">{laterPlanned.map(row)}</div>
         </section>
       )}
 

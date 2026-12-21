@@ -41,7 +41,29 @@ export interface Transaction {
   note: string | null;
   created_at: string;
   updated_at: string;
+  /** Из какого расписания создана операция */
+  recurring_id?: string;
 }
+
+export type Frequency = "weekly" | "monthly" | "yearly";
+
+export interface Recurring {
+  id: string;
+  user_id: string;
+  title: string;
+  amount: number;
+  type: TxType;
+  wallet_id: string;
+  category_id: string | null;
+  frequency: Frequency;
+  /** Первая дата: задаёт день недели, число месяца или дату в году */
+  start_date: string;
+  /** По какую дату плановые операции уже созданы */
+  generated_until: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
 export type DebtType = "i_owe" | "owed_to_me";
 export type DebtStatus = "active" | "partial" | "paid";
 export type InterestPeriod = "month" | "year";

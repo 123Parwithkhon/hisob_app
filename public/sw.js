@@ -1,5 +1,5 @@
 const BASE = "/hisob_app";
-const CACHE = "hisob-v3";
+const CACHE = "hisob-v4";
 const PRECACHE = [`${BASE}/`, `${BASE}/login/`, `${BASE}/register/`, `${BASE}/cabinet/`];
 
 self.addEventListener("install", (event) => {

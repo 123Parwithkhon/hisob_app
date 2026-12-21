@@ -5,6 +5,7 @@ import { localDebtRepo } from "./debts";
 import { localBudgetRepo } from "./budgets";
 import { localGoalRepo } from "./goals";
 import { localTransferRepo } from "./transfers";
+import { localRecurringRepo } from "./recurring";
 
 export const walletRepo = localWalletRepo;
 export const categoryRepo = localCategoryRepo;
@@ -13,3 +14,4 @@ export const debtRepo = localDebtRepo;
 export const budgetRepo = localBudgetRepo;
 export const goalRepo = localGoalRepo;
 export const transferRepo = localTransferRepo;
+export const recurringRepo = localRecurringRepo;
