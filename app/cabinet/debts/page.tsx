@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Share2, Trash2 } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { DebtForm } from "@/components/debt-form";
 import { DebtPaymentForm } from "@/components/debt-payment-form";
@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { debtRepo, walletRepo } from "@/lib/data";
 import type { DebtInput } from "@/lib/data/debts";
 import { calcDebt } from "@/lib/debts-calc";
+import { shareDebtStatement } from "@/lib/debt-share";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { Debt, DebtPayment, Wallet } from "@/lib/types";
 
@@ -71,7 +72,14 @@ export default function DebtsPage() {
     await debtRepo.remove(id);
     await refresh();
   };
-
+  const share = async (debt: Debt) => {
+    try {
+      const message = await shareDebtStatement(debt, payments);
+      if (message) window.alert(message);
+    } catch {
+      window.alert("Не удалось поделиться выпиской");
+    }
+  };
   const payCalc = payDebt ? calcDebt(payDebt, payments) : null;
 
   return (
@@ -160,6 +168,14 @@ export default function DebtsPage() {
                     Добавить платёж
                   </Button>
                 )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label="Поделиться выпиской"
+                  onClick={() => void share(debt)}
+                >
+                  <Share2 className="h-4 w-4" />
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"

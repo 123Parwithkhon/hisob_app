@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, LogOut } from "lucide-react";
 import { BackupPanel } from "@/components/backup-panel";
 import { InstallButton } from "@/components/install-button";
+import { SettingsPanel } from "@/components/settings-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { auth, type AuthUser } from "@/lib/auth";
@@ -57,6 +58,8 @@ export default function ProfilePage() {
         Повторяющиеся операции
         <ChevronRight className="h-5 w-5 text-muted-foreground" />
       </Link>
+
+      {user && <SettingsPanel userId={user.id} />}
 
       <BackupPanel />
 

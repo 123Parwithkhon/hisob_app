@@ -118,7 +118,14 @@ export interface Goal {
   created_at: string;
   updated_at: string;
 }
-
+export interface SavingRule {
+  id: string;
+  user_id: string;
+  goal_id: string;
+  percent: number;
+  is_active: boolean;
+  created_at: string;
+}
 export interface GoalContribution {
   id: string;
   user_id: string;

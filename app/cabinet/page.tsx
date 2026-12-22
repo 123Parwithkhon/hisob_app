@@ -27,6 +27,7 @@ import {
   transferRepo,
   walletRepo,
 } from "@/lib/data";
+import { useUrlAction } from "@/lib/use-url-action";
 import type { TransactionInput } from "@/lib/data/transactions";
 import { maskMoney } from "@/lib/format";
 import { useHideAmounts } from "@/lib/use-hide";
@@ -100,7 +101,8 @@ export default function CabinetPage() {
     window.addEventListener("hisob:generated", onGenerated);
     return () => window.removeEventListener("hisob:generated", onGenerated);
   }, [refresh]);
-
+  const openExpense = useCallback(() => setTxSheet(true), []);
+  useUrlAction("expense", wallets.length > 0, openExpense);
   const walletById = useMemo(
     () => new Map(wallets.map((w) => [w.id, w])),
     [wallets]

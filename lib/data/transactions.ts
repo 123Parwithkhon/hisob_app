@@ -23,9 +23,21 @@ export interface TransactionRepository {
 
 const KEY = "hisob:transactions";
 
+type IncomeHook = (tx: Transaction) => Promise<void>;
+const incomeHooks: IncomeHook[] = [];
+
+export function onIncomeReceived(hook: IncomeHook): void {
+  incomeHooks.push(hook);
+}
+
+async function emitIncome(tx: Transaction): Promise<void> {
+  if (tx.type !== "income" || tx.status !== "actual") return;
+  for (const hook of incomeHooks) {
+    await hook(tx).catch(() => undefined);
+  }
+}
 const read = (): Transaction[] => readList<Transaction>(KEY) ?? [];
 
-/** Как операция влияет на баланс: только фактические */
 function delta(t: Pick<Transaction, "type" | "status" | "amount">): number {
   if (t.status !== "actual") return 0;
   return t.type === "income" ? t.amount : -t.amount;
@@ -34,10 +46,6 @@ function delta(t: Pick<Transaction, "type" | "status" | "amount">): number {
 const sortKey = (t: Transaction): string =>
   `${t.actual_date ?? t.planned_date ?? ""}|${t.created_at}`;
 
-/**
- * Добавляет плановые операции одним синхронным действием.
- * Баланс не меняется: плановые операции на него не влияют.
- */
 export function appendPlanned(items: Transaction[]): void {
   if (items.length > 0) writeList(KEY, [...read(), ...items]);
 }
@@ -66,6 +74,7 @@ export const localTransactionRepo: TransactionRepository = {
     };
     writeList(KEY, [...read(), tx]);
     adjustWalletBalance(tx.wallet_id, delta(tx));
+        await emitIncome(tx);
     return tx;
   },
 
@@ -103,6 +112,7 @@ export const localTransactionRepo: TransactionRepository = {
     };
     writeList(KEY, items.map((t) => (t.id === id ? done : t)));
     adjustWalletBalance(done.wallet_id, delta(done));
+        await emitIncome(done);
   },
 
   async remove(id) {

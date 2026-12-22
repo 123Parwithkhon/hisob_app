@@ -5,13 +5,14 @@ import { Pause, Play, Plus, Trash2 } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { GoalContributionForm } from "@/components/goal-contribution-form";
 import { GoalForm } from "@/components/goal-form";
+import { SavingRuleForm } from "@/components/saving-rule-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { goalRepo, walletRepo } from "@/lib/data";
+import { goalRepo, savingsRepo, walletRepo } from "@/lib/data";
 import type { GoalInput } from "@/lib/data/goals";
 import { formatDate, formatMoney } from "@/lib/format";
 import { calcGoal, forecastText } from "@/lib/goals-calc";
-import type { Goal, GoalContribution, Wallet } from "@/lib/types";
+import type { Goal, GoalContribution, SavingRule, Wallet } from "@/lib/types";
 
 export default function GoalsPage() {
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -19,16 +20,20 @@ export default function GoalsPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [fundGoal, setFundGoal] = useState<Goal | null>(null);
+  const [rules, setRules] = useState<SavingRule[]>([]);
+  const [ruleGoal, setRuleGoal] = useState<Goal | null>(null);
 
   const refresh = useCallback(async () => {
-    const [g, c, w] = await Promise.all([
+    const [g, c, w, r] = await Promise.all([
       goalRepo.list(),
       goalRepo.listContributions(),
       walletRepo.listActive(),
+      savingsRepo.list(),
     ]);
     setGoals(g);
     setContributions(c);
     setWallets(w);
+    setRules(r);
   }, []);
 
   useEffect(() => {
@@ -52,6 +57,13 @@ export default function GoalsPage() {
     if (!fundGoal) return;
     await goalRepo.addContribution(fundGoal.id, amount, date, walletId);
     setFundGoal(null);
+    await refresh();
+  };
+
+  const saveRule = async (percent: number) => {
+    if (!ruleGoal) return;
+    await savingsRepo.setRule(ruleGoal.id, percent);
+    setRuleGoal(null);
     await refresh();
   };
 
@@ -115,6 +127,18 @@ export default function GoalsPage() {
                 </p>
               )}
 
+              {!done && (
+                <button
+                  type="button"
+                  onClick={() => setRuleGoal(goal)}
+                  className="mt-2 text-xs font-medium text-primary"
+                >
+                  {rules.find((r) => r.goal_id === goal.id)
+                    ? `С каждого дохода откладывается ${rules.find((r) => r.goal_id === goal.id)?.percent}% (изменить)`
+                    : "Откладывать % с доходов"}
+                </button>
+              )}
+
               <div className="mt-3 flex gap-2">
                 {!done && (
                   <Button
@@ -174,6 +198,27 @@ export default function GoalsPage() {
       >
         {fundGoal && (
           <GoalContributionForm goal={fundGoal} wallets={wallets} onSubmit={fund} />
+        )}
+      </BottomSheet>
+
+      <BottomSheet
+        open={ruleGoal !== null}
+        onClose={() => setRuleGoal(null)}
+        title="Откладывать с доходов"
+      >
+        {ruleGoal && (
+          <SavingRuleForm
+            key={ruleGoal.id}
+            goalName={ruleGoal.name}
+            current={rules.find((r) => r.goal_id === ruleGoal.id)?.percent ?? 0}
+            max={
+              100 -
+              rules
+                .filter((r) => r.goal_id !== ruleGoal.id)
+                .reduce((s, r) => s + r.percent, 0)
+            }
+            onSubmit={saveRule}
+          />
         )}
       </BottomSheet>
     </main>

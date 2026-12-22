@@ -33,3 +33,41 @@
     overflow-x: hidden;
   }
 }
+
+/* Тёмная тема */
+.dark {
+  color-scheme: dark;
+  --background: 240 10% 4%;
+  --foreground: 0 0% 96%;
+  --card: 240 8% 7%;
+  --card-foreground: 0 0% 96%;
+  --secondary: 240 5% 15%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 240 5% 15%;
+  --muted-foreground: 240 5% 65%;
+  --accent: 240 5% 15%;
+  --accent-foreground: 0 0% 96%;
+  --border: 240 5% 18%;
+  --input: 240 5% 18%;
+}
+
+/* Жёстко заданные светлые цвета */
+.dark .bg-red-50, .dark .bg-red-100 { background-color: hsl(0 60% 15%); }
+.dark .bg-green-50, .dark .bg-green-100 { background-color: hsl(142 50% 12%); }
+.dark .bg-yellow-50, .dark .bg-yellow-100 { background-color: hsl(45 60% 13%); }
+.dark .bg-blue-100 { background-color: hsl(217 55% 17%); }
+.dark .text-red-600, .dark .text-red-700 { color: hsl(0 90% 72%); }
+.dark .text-green-600, .dark .text-green-700 { color: hsl(142 65% 60%); }
+.dark .text-yellow-600, .dark .text-yellow-800 { color: hsl(45 90% 65%); }
+.dark .text-blue-600, .dark .text-blue-700 { color: hsl(213 90% 72%); }
+
+/* Графики */
+.dark .recharts-default-tooltip {
+  background-color: hsl(var(--card)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+.dark .recharts-tooltip-item, .dark .recharts-tooltip-label {
+  color: hsl(var(--foreground)) !important;
+}
+.dark .recharts-cartesian-axis-tick-value { fill: hsl(var(--muted-foreground)); }
+.dark .recharts-tooltip-cursor { fill: hsl(var(--muted)); }

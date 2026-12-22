@@ -9,6 +9,10 @@
   "background_color": "#ffffff",
   "theme_color": "#16a34a",
   "lang": "ru",
+  "shortcuts": [
+    { "name": "Добавить трату", "url": "/hisob_app/cabinet/?action=expense", "icons": [{ "src": "/hisob_app/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Перевод", "url": "/hisob_app/cabinet/wallets/?action=transfer", "icons": [{ "src": "/hisob_app/icons/icon-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     { "src": "/hisob_app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/hisob_app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

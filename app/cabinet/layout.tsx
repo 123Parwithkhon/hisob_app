@@ -3,13 +3,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BottomNav } from "@/components/bottom-nav";
+import { PinGate } from "@/components/pin-gate";
 import { auth } from "@/lib/auth";
 import { recurringRepo } from "@/lib/data";
 import { setActiveUser } from "@/lib/data/store";
 
 export default function CabinetLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [ready, setReady] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
     void auth.getUser().then(async (user) => {
@@ -18,12 +19,15 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
         return;
       }
       setActiveUser(user.id);
+      // ошибка расписания не должна блокировать вход в кабинет
       await recurringRepo.generate().catch(() => 0);
-      setReady(true);
+      setUserId(user.id);
     });
   }, [router]);
+
+  // PWA может днями висеть в фоне: догенерируем при возвращении
   useEffect(() => {
-    if (!ready) return;
+    if (!userId) return;
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       void recurringRepo.generate().then((count) => {
@@ -32,9 +36,9 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [ready]);
+  }, [userId]);
 
-  if (!ready) {
+  if (!userId) {
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
         Загрузка…
@@ -43,9 +47,9 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <>
+    <PinGate userId={userId}>
       {children}
       <BottomNav />
-    </>
+    </PinGate>
   );
 }

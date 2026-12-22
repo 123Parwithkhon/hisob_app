@@ -8,6 +8,7 @@ import { WalletForm } from "@/components/wallet-form";
 import { WalletManage } from "@/components/wallet-manage";
 import { Button } from "@/components/ui/button";
 import { transferRepo, walletRepo } from "@/lib/data";
+import { useUrlAction } from "@/lib/use-url-action";
 import type { WalletInput } from "@/lib/data/wallets";
 import { maskMoney } from "@/lib/format";
 import { WALLET_ICONS } from "@/lib/icons";
@@ -62,6 +63,8 @@ export default function WalletsPage() {
   const refresh = useCallback(async () => {
     setWallets(await walletRepo.list());
   }, []);
+  const openTransfer = useCallback(() => setTransferOpen(true), []);
+  useUrlAction("transfer", wallets.length > 0, openTransfer);
 
   useEffect(() => {
     void refresh();

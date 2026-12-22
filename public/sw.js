@@ -1,5 +1,5 @@
 const BASE = "/hisob_app";
-const CACHE = "hisob-v4";
+const CACHE = "hisob-v5";
 const PRECACHE = [`${BASE}/`, `${BASE}/login/`, `${BASE}/register/`, `${BASE}/cabinet/`];
 
 self.addEventListener("install", (event) => {
@@ -54,7 +54,7 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() =>
-        caches.match(req).then(
+        caches.match(req, { ignoreSearch: req.mode === "navigate" }).then(
           (hit) =>
             hit ||
             (req.mode === "navigate"
