@@ -6,6 +6,12 @@ import { PinPad } from "@/components/pin-pad";
 import { Toggle } from "@/components/toggle";
 import { Button } from "@/components/ui/button";
 import { checkPin, hasPin, removePin, savePin } from "@/lib/pin";
+import {
+  disableReminders,
+  enableReminders,
+  remindersEnabled,
+  remindersSupported,
+} from "@/lib/reminders";
 import { getTheme, setTheme, type Theme } from "@/lib/theme";
 
 type Step = "closed" | "new" | "repeat" | "off";
@@ -16,15 +22,36 @@ export function SettingsPanel({ userId }: { userId: string }) {
   const [step, setStep] = useState<Step>("closed");
   const [first, setFirst] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notify, setNotify] = useState(false);
+  const [notifyHint, setNotifyHint] = useState<string | null>(null);
 
   useEffect(() => {
     setThemeState(getTheme());
     setEnabled(hasPin(userId));
+    setNotify(remindersEnabled());
   }, [userId]);
 
   const open = (next: Step) => {
     setError(null);
     setStep(next);
+  };
+
+  const toggleNotify = async () => {
+    if (notify) {
+      await disableReminders();
+      setNotify(false);
+      setNotifyHint(null);
+      return;
+    }
+    const result = await enableReminders();
+    setNotify(result === "on");
+    setNotifyHint(
+      result === "unsupported"
+        ? "Этот браузер не поддерживает уведомления. На iPhone приложение нужно сначала добавить на экран «Домой»."
+        : result === "denied"
+          ? "Уведомления запрещены. Разрешите их в настройках сайта в браузере."
+          : null
+    );
   };
 
   const complete = async (pin: string) => {
@@ -69,6 +96,15 @@ export function SettingsPanel({ userId }: { userId: string }) {
       <Button variant="outline" className="h-12 w-full text-base" onClick={() => open(enabled ? "off" : "new")}>
         {enabled ? "Отключить PIN-код" : "Включить PIN-код"}
       </Button>
+      {remindersSupported() && (
+        <Button variant="outline" className="h-12 w-full text-base" onClick={() => void toggleNotify()}>
+          {notify ? "Отключить напоминания" : "Включить напоминания"}
+        </Button>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {notifyHint ??
+          "Напомним о платежах и долгах при открытии приложения. На Android с установленным приложением напоминание может прийти и в фоне, но не точно по часам. Название платежа видно на экране блокировки."}
+      </p>
       <BottomSheet open={step !== "closed"} onClose={() => open("closed")} title="PIN-код">
         <PinPad
           key={step}

@@ -97,8 +97,9 @@ export const localAuth: AuthService = {
 
   async signOut() {
     localStorage.removeItem(SESSION_KEY);
+    await caches.delete("hisob-digest").catch(() => false);
+    localStorage.removeItem("hisob-ui:notify");
   },
 };
 
-// Когда подключим Supabase, заменим на supabaseAuth
 export const auth: AuthService = localAuth;

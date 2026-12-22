@@ -7,6 +7,7 @@ import { PinGate } from "@/components/pin-gate";
 import { auth } from "@/lib/auth";
 import { recurringRepo } from "@/lib/data";
 import { setActiveUser } from "@/lib/data/store";
+import { checkReminders } from "@/lib/reminders";
 
 export default function CabinetLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -19,19 +20,20 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
         return;
       }
       setActiveUser(user.id);
-      // ошибка расписания не должна блокировать вход в кабинет
       await recurringRepo.generate().catch(() => 0);
       setUserId(user.id);
+      void checkReminders().catch(() => undefined);
     });
   }, [router]);
 
-  // PWA может днями висеть в фоне: догенерируем при возвращении
+  // PWA может днями висеть в фоне: догенерируем и напомним при возвращении
   useEffect(() => {
     if (!userId) return;
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       void recurringRepo.generate().then((count) => {
         if (count > 0) window.dispatchEvent(new Event("hisob:generated"));
+        void checkReminders().catch(() => undefined);
       });
     };
     document.addEventListener("visibilitychange", onVisible);
