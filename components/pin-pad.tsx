@@ -37,13 +37,13 @@ export function PinPad({ title, error, onComplete }: Props) {
       </div>
       <p className="mb-3 h-5 text-sm text-red-600">{error}</p>
       <div className="grid grid-cols-3 gap-3">
-        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0"].map((d, i) =>
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0"].map((d) =>
           d ? (
             <button key={d} type="button" onClick={() => press(d)} className={keyClass}>
               {d}
             </button>
           ) : (
-            <span key={i} />
+            <span key="empty" />
           )
         )}
         <button

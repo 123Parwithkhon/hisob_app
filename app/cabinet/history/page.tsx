@@ -7,6 +7,8 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { TransferRow, TxRow } from "@/components/operation-rows";
 import { TransactionForm } from "@/components/transaction-form";
 import { UndoToast } from "@/components/undo-toast";
+import { HistoryTools } from "@/components/history-tools";
+import { applyRange, EMPTY_RANGE } from "@/lib/history";
 import { toBudgetInfos } from "@/lib/budgets-calc";
 import {
   budgetRepo,
@@ -65,6 +67,7 @@ export default function HistoryPage() {
   const [walletId, setWalletId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [editTx, setEditTx] = useState<Transaction | null>(null);
+    const [range, setRange] = useState(EMPTY_RANGE);
   const [hidden, toggleHidden] = useHideAmounts();
   const undo = useUndo();
 
@@ -115,6 +118,7 @@ export default function HistoryPage() {
         if (q) {
           const hay = [
             tx.title,
+            String(tx.amount),
             tx.note,
             categoryById.get(tx.category_id ?? "")?.name,
             walletById.get(tx.wallet_id)?.name,
@@ -170,26 +174,28 @@ export default function HistoryPage() {
     walletById,
   ]);
 
+    const shown = applyRange(entries, range, month);
+
   const totals = useMemo(() => {
     let income = 0;
     let expense = 0;
-    for (const e of entries) {
+    for (const e of shown) {
       if (e.kind !== "tx" || e.tx.status !== "actual") continue;
       if (e.tx.type === "income") income += e.tx.amount;
       else expense += e.tx.amount;
     }
     return { income, expense, balance: income - expense };
-  }, [entries]);
+  }, [shown]);
 
   const days = useMemo(() => {
     const result: { date: string; items: Entry[] }[] = [];
-    for (const e of entries) {
+    for (const e of shown) {
       const last = result[result.length - 1];
       if (last && last.date === e.date) last.items.push(e);
       else result.push({ date: e.date, items: [e] });
     }
     return result;
-  }, [entries]);
+  }, [shown]);
 
   const formWallets = editTx
     ? wallets.filter((w) => !w.archived || w.id === editTx.wallet_id)
@@ -351,7 +357,14 @@ export default function HistoryPage() {
           ))}
         </select>
       </div>
-
+      <HistoryTools
+        month={month}
+        entries={entries}
+        range={range}
+        onChange={setRange}
+        wallets={walletById}
+        categories={categoryById}
+      />
       {days.length === 0 && (
         <p className="text-sm text-muted-foreground">
           За этот месяц ничего не найдено.

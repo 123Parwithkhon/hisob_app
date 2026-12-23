@@ -1,4 +1,5 @@
-import { today } from "@/lib/data/store";
+import { withChildren, type CategoryNode } from "@/lib/category-tree";
+import { readList, today } from "@/lib/data/store";
 import type { Budget, BudgetPeriod, Transaction } from "@/lib/types";
 
 export type BudgetLevel = "ok" | "warning" | "over";
@@ -48,15 +49,18 @@ export function statusFrom(spent: number, limit: number): BudgetStatus {
 export function calcBudget(
   budget: Budget,
   transactions: Transaction[],
-  asOf: string = today()
+  asOf: string = today(),
+  categories: CategoryNode[] = readList<CategoryNode>("hisob:categories") ?? []
 ): BudgetStatus {
+  const ids = withChildren(categories, budget.category_id);
   const { from, to } = periodRange(budget.period, asOf);
   const spent = transactions
     .filter(
       (t) =>
         t.type === "expense" &&
         t.status === "actual" &&
-        t.category_id === budget.category_id &&
+        t.category_id !== null &&
+        ids.has(t.category_id) &&
         t.actual_date !== null &&
         t.actual_date >= from &&
         t.actual_date <= to
@@ -82,7 +86,7 @@ export const levelMessage = (l: BudgetLevel): string =>
       ? "Вы близки к лимиту"
       : "В пределах бюджета";
 
-      export function toBudgetInfos(
+export function toBudgetInfos(
   budgets: Budget[],
   transactions: Transaction[]
 ): BudgetInfo[] {
