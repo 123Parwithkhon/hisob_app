@@ -159,6 +159,7 @@ export function WalletManage({
       status: "actual",
       date: today(),
       title: "Сверка с банком",
+            kind: "adjustment",
     });
     await finish();
   };

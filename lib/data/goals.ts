@@ -100,6 +100,8 @@ export const localGoalRepo: GoalRepository = {
         status: "actual",
         date,
         title: `Цель: ${goal.name}`,
+        kind: "goal",
+        link_id: contribution.id,
       });
     }
   },

@@ -108,6 +108,8 @@ export const localDebtRepo: DebtRepository = {
         status: "actual",
         date,
         title: `Долг: ${debt.counterparty_name}`,
+        kind: "debt",
+        link_id: payment.id,
       });
     }
   },

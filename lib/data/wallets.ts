@@ -1,5 +1,6 @@
 import type { Wallet, WalletKind } from "@/lib/types";
-import { kindOf, round2 } from "@/lib/wallet-kinds";
+import { addMoney } from "@/lib/money";
+import { kindOf } from "@/lib/wallet-kinds";
 import { newId, readList, writeList } from "./store";
 
 export interface WalletInput {
@@ -50,6 +51,7 @@ const SEED: WalletInput[] = [
 function build(input: WalletInput): Wallet {
   return {
     ...input,
+    opening_balance: input.balance,
     id: newId(),
     user_id: "local",
     archived: false,
@@ -70,7 +72,7 @@ export function adjustWalletBalance(walletId: string, delta: number): void {
   writeList(
     KEY,
     read().map((w) =>
-      w.id === walletId ? { ...w, balance: round2(w.balance + delta) } : w
+      w.id === walletId ? { ...w, balance: addMoney(w.balance, delta) } : w
     )
   );
 }

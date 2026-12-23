@@ -15,6 +15,8 @@ import { DebtsSummary } from "@/components/debts-summary";
 import { TransferRow, TxRow } from "@/components/operation-rows";
 import { TransactionForm } from "@/components/transaction-form";
 import { UndoToast } from "@/components/undo-toast";
+import { SafeToSpendCard } from "@/components/safe-to-spend-card";
+import { safeToSpend } from "@/lib/safe-to-spend";
 import { UpcomingBlock } from "@/components/upcoming-block";
 import { Button } from "@/components/ui/button";
 import { levelMessage, statusFrom, toBudgetInfos } from "@/lib/budgets-calc";
@@ -303,6 +305,12 @@ export default function CabinetPage() {
       )}
 
       {error && <p className="mb-4 text-sm text-red-500">Ошибка: {error}</p>}
+            {!loading && (
+        <SafeToSpendCard
+          data={safeToSpend(wallets, transactions, rules, debts, payments, today())}
+          hidden={hidden}
+        />
+      )}
 
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">

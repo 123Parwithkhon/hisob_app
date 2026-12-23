@@ -1,5 +1,7 @@
 export type TxType = "income" | "expense";
 export type TxStatus = "planned" | "actual";
+/** regular: обычный доход/расход; остальные не попадают в отчёты */
+export type TxKind = "regular" | "goal" | "debt" | "adjustment";
 export type WalletKind = "card" | "envelope" | "savings" | "deposit" | "cash";
 
 export interface Wallet {
@@ -15,8 +17,9 @@ export interface Wallet {
   note?: string | null;
   archived?: boolean;
   exclude_from_total?: boolean;
+  /** Баланс до первой операции */
+  opening_balance?: number;
 }
-
 
 export interface Category {
   id: string;
@@ -43,6 +46,9 @@ export interface Transaction {
   updated_at: string;
   /** Из какого расписания создана операция */
   recurring_id?: string;
+  kind?: TxKind;
+  /** id взноса в цель или платежа по долгу */
+  link_id?: string;
 }
 
 export type Frequency = "weekly" | "monthly" | "yearly";
@@ -93,6 +99,7 @@ export interface DebtPayment {
   note: string | null;
   created_at: string;
 }
+
 export type BudgetPeriod = "monthly" | "weekly";
 
 export interface Budget {
@@ -104,6 +111,7 @@ export interface Budget {
   is_active: boolean;
   created_at: string;
 }
+
 export type GoalStatus = "active" | "completed" | "paused";
 
 export interface Goal {
@@ -118,6 +126,7 @@ export interface Goal {
   created_at: string;
   updated_at: string;
 }
+
 export interface SavingRule {
   id: string;
   user_id: string;
@@ -126,6 +135,7 @@ export interface SavingRule {
   is_active: boolean;
   created_at: string;
 }
+
 export interface GoalContribution {
   id: string;
   user_id: string;
@@ -135,6 +145,7 @@ export interface GoalContribution {
   note: string | null;
   created_at: string;
 }
+
 export interface Transfer {
   id: string;
   user_id: string;

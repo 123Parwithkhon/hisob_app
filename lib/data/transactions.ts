@@ -1,4 +1,5 @@
-import type { Transaction, TxStatus, TxType } from "@/lib/types";
+import type { Transaction, TxKind, TxStatus, TxType } from "@/lib/types";
+import { detachLink, reattachLink, syncLink } from "./links";
 import { newId, readList, today, writeList } from "./store";
 import { adjustWalletBalance } from "./wallets";
 
@@ -10,6 +11,8 @@ export interface TransactionInput {
   status: TxStatus;
   date: string; // YYYY-MM-DD
   title: string;
+  kind?: TxKind;
+  link_id?: string;
 }
 
 export interface TransactionRepository {
@@ -36,6 +39,7 @@ async function emitIncome(tx: Transaction): Promise<void> {
     await hook(tx).catch(() => undefined);
   }
 }
+
 const read = (): Transaction[] => readList<Transaction>(KEY) ?? [];
 
 function delta(t: Pick<Transaction, "type" | "status" | "amount">): number {
@@ -69,12 +73,14 @@ export const localTransactionRepo: TransactionRepository = {
       actual_date: input.status === "actual" ? input.date : null,
       title: input.title.trim() || null,
       note: null,
+      kind: input.kind,
+      link_id: input.link_id,
       created_at: now,
       updated_at: now,
     };
     writeList(KEY, [...read(), tx]);
     adjustWalletBalance(tx.wallet_id, delta(tx));
-        await emitIncome(tx);
+    await emitIncome(tx);
     return tx;
   },
 
@@ -94,9 +100,17 @@ export const localTransactionRepo: TransactionRepository = {
       title: input.title.trim() || null,
       updated_at: new Date().toISOString(),
     };
+    // У взноса в цель и платежа по долгу тип и статус не меняются
+    if (old.link_id) {
+      next.type = old.type;
+      next.status = "actual";
+      next.planned_date = null;
+      next.actual_date = input.date;
+    }
     writeList(KEY, items.map((t) => (t.id === id ? next : t)));
     adjustWalletBalance(old.wallet_id, -delta(old));
     adjustWalletBalance(next.wallet_id, delta(next));
+    syncLink(next);
     return next;
   },
 
@@ -112,7 +126,7 @@ export const localTransactionRepo: TransactionRepository = {
     };
     writeList(KEY, items.map((t) => (t.id === id ? done : t)));
     adjustWalletBalance(done.wallet_id, delta(done));
-        await emitIncome(done);
+    await emitIncome(done);
   },
 
   async remove(id) {
@@ -121,6 +135,7 @@ export const localTransactionRepo: TransactionRepository = {
     if (!tx) return;
     writeList(KEY, items.filter((t) => t.id !== id));
     adjustWalletBalance(tx.wallet_id, -delta(tx));
+    detachLink(tx);
   },
 
   async restore(tx) {
@@ -128,5 +143,6 @@ export const localTransactionRepo: TransactionRepository = {
     if (items.some((t) => t.id === tx.id)) return;
     writeList(KEY, [...items, tx]);
     adjustWalletBalance(tx.wallet_id, delta(tx));
+    reattachLink(tx);
   },
 };

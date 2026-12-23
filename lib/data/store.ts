@@ -1,9 +1,10 @@
 let activeUser = "guest";
 
-/** Вызывается после входа: все данные дальше читаются и пишутся для этого пользователя */
 export function setActiveUser(id: string): void {
   activeUser = id;
 }
+
+export const getActiveUser = (): string => activeUser;
 
 const scoped = (key: string): string => `${key}:${activeUser}`;
 
@@ -27,7 +28,6 @@ export function writeList<T>(key: string, items: T[]): void {
   localStorage.setItem(scoped(key), JSON.stringify(items));
 }
 
-/** Сегодняшняя дата YYYY-MM-DD по местному времени */
 export function today(): string {
   return new Date().toLocaleDateString("sv-SE");
 }

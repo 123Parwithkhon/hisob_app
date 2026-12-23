@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { PinGate } from "@/components/pin-gate";
 import { auth } from "@/lib/auth";
 import { recurringRepo } from "@/lib/data";
+import { migrate } from "@/lib/data/migrate";
 import { setActiveUser } from "@/lib/data/store";
 import { checkReminders } from "@/lib/reminders";
 
@@ -20,6 +21,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
         return;
       }
       setActiveUser(user.id);
+            migrate();
       await recurringRepo.generate().catch(() => 0);
       setUserId(user.id);
       void checkReminders().catch(() => undefined);

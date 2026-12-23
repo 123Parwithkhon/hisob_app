@@ -1,5 +1,5 @@
 import type { Category, Transaction } from "@/lib/types";
-
+import { kindOfTx } from "@/lib/tx-kind";
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export const currentMonth = (): string =>
@@ -30,6 +30,7 @@ function actualInMonth(txs: Transaction[], month: string): Transaction[] {
   return txs.filter(
     (t) =>
       t.status === "actual" &&
+      kindOfTx(t) === "regular" &&
       t.actual_date !== null &&
       t.actual_date.startsWith(month)
   );

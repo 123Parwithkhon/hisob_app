@@ -3,23 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  History,
   Home,
-  PiggyBank,
-  Target,
+  Menu,
   TrendingUp,
-  User,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/cabinet", label: "Главная", icon: Home },
+  { href: "/cabinet/history", label: "История", icon: History },
   { href: "/cabinet/wallets", label: "Счета", icon: Wallet },
-  { href: "/cabinet/debts", label: "Долги", icon: PiggyBank },
   { href: "/cabinet/budgets", label: "Бюджеты", icon: TrendingUp },
-  { href: "/cabinet/goals", label: "Цели", icon: Target },
-  { href: "/cabinet/profile", label: "Профиль", icon: User },
+  { href: "/cabinet/more", label: "Ещё", icon: Menu },
 ];
+
+/** Разделы, при которых подсвечивается «Ещё» */
+const IN_MORE = ["more", "debts", "goals", "reports", "recurring", "categories", "profile"];
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -32,7 +33,11 @@ export function BottomNav() {
       <div className="mx-auto flex max-w-md">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active =
-            href === "/cabinet" ? pathname === href : pathname.startsWith(href);
+            href === "/cabinet"
+              ? pathname === href
+              : href === "/cabinet/more"
+                ? IN_MORE.some((p) => pathname.startsWith(`/cabinet/${p}`))
+                : pathname.startsWith(href);
           return (
             <Link
               key={href}

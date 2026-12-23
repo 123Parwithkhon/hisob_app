@@ -1,3 +1,4 @@
+import { kindOfTx } from "@/lib/tx-kind";
 import type { SavingRule, Transaction } from "@/lib/types";
 import { localGoalRepo } from "./goals";
 import { newId, readList, writeList } from "./store";
@@ -5,7 +6,6 @@ import { onIncomeReceived } from "./transactions";
 
 export interface SavingsRepository {
   list(): Promise<SavingRule[]>;
-  /** Одно правило на цель: percent = 0 удаляет правило */
   setRule(goalId: string, percent: number): Promise<void>;
 }
 
@@ -33,12 +33,8 @@ export const localSavingsRepo: SavingsRepository = {
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
-/** Служебные доходы не считаются заработком */
-const isService = (tx: Transaction): boolean =>
-  tx.title === "Сверка с банком" || (tx.title ?? "").startsWith("Долг:");
-
 async function applyRules(tx: Transaction): Promise<void> {
-  if (isService(tx)) return;
+  if (kindOfTx(tx) !== "regular") return;
   const rules = read().filter((r) => r.is_active);
   if (rules.length === 0) return;
 
