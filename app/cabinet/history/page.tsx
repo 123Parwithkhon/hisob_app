@@ -9,6 +9,7 @@ import { TransactionForm } from "@/components/transaction-form";
 import { UndoToast } from "@/components/undo-toast";
 import { HistoryTools } from "@/components/history-tools";
 import { applyRange, EMPTY_RANGE } from "@/lib/history";
+import { OperationExtras } from "@/components/operation-extras";
 import { toBudgetInfos } from "@/lib/budgets-calc";
 import {
   budgetRepo,
@@ -421,6 +422,16 @@ export default function HistoryPage() {
             budgets={budgetInfos}
             initial={editTx}
             onSubmit={saveEdit}
+          />
+        )}
+                {editTx && (
+          <OperationExtras
+            key={`extras-${editTx.id}`}
+            tx={editTx}
+            onDone={() => {
+              setEditTx(null);
+              void refresh();
+            }}
           />
         )}
       </BottomSheet>
