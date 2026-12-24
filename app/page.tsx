@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-
+import { DemoButton } from "@/components/demo-button";
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: Wallet,
@@ -51,6 +51,7 @@ export default function LandingPage() {
         <Link href="/login" className="text-sm font-medium">
           Войти
         </Link>
+                  <DemoButton />
       </header>
 
       <section className="pb-12 pt-10">

@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { DemoBanner } from "@/components/demo-banner";
 import { BottomNav } from "@/components/bottom-nav";
 import { PinGate } from "@/components/pin-gate";
 import { auth } from "@/lib/auth";
+import { isDemo } from "@/lib/demo-flag";
 import { recurringRepo } from "@/lib/data";
-import { migrate } from "@/lib/data/migrate";
 import { setActiveUser } from "@/lib/data/store";
+import { migrate } from "@/lib/data/migrate";
 import { checkReminders } from "@/lib/reminders";
 
 export default function CabinetLayout({ children }: { children: ReactNode }) {
@@ -21,10 +23,10 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
         return;
       }
       setActiveUser(user.id);
-            migrate();
+      migrate();
       await recurringRepo.generate().catch(() => 0);
       setUserId(user.id);
-      void checkReminders().catch(() => undefined);
+      if (!isDemo()) void checkReminders().catch(() => undefined);
     });
   }, [router]);
 
@@ -35,7 +37,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
       if (document.visibilityState !== "visible") return;
       void recurringRepo.generate().then((count) => {
         if (count > 0) window.dispatchEvent(new Event("hisob:generated"));
-        void checkReminders().catch(() => undefined);
+        if (!isDemo()) void checkReminders().catch(() => undefined);
       });
     };
     document.addEventListener("visibilitychange", onVisible);
@@ -52,6 +54,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
 
   return (
     <PinGate userId={userId}>
+      <DemoBanner />
       {children}
       <BottomNav />
     </PinGate>

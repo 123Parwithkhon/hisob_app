@@ -1,4 +1,5 @@
 import { newId } from "@/lib/data/store";
+import { DEMO_ID, isDemo, setDemo } from "@/lib/demo-flag";
 
 export interface AuthUser {
   id: string;
@@ -54,6 +55,7 @@ const publicUser = (u: StoredUser): AuthUser => ({
 
 export const localAuth: AuthService = {
   async getUser() {
+    if (isDemo()) return { id: DEMO_ID, email: "demo@hisob", full_name: "Демо" };
     const id = localStorage.getItem(SESSION_KEY);
     if (!id) return null;
     const user = readUsers().find((u) => u.id === id);
@@ -80,6 +82,7 @@ export const localAuth: AuthService = {
       password_hash: await hashPassword(password, salt),
     };
     localStorage.setItem(USERS_KEY, JSON.stringify([...users, user]));
+    setDemo(false);
     localStorage.setItem(SESSION_KEY, user.id);
     return publicUser(user);
   },
@@ -91,11 +94,14 @@ export const localAuth: AuthService = {
     if (!user || hash !== user.password_hash) {
       throw new Error("Неверный email или пароль");
     }
+    setDemo(false);
     localStorage.setItem(SESSION_KEY, user.id);
     return publicUser(user);
   },
 
   async signOut() {
+    // выход из демо не должен завершать настоящий сеанс
+    if (isDemo()) return setDemo(false);
     localStorage.removeItem(SESSION_KEY);
     await caches.delete("hisob-digest").catch(() => false);
     localStorage.removeItem("hisob-ui:notify");
