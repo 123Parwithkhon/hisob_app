@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BudgetAlerts } from "@/components/budget-alerts";
+import { Logo } from "@/components/logo";
 import { budgetAlertsEnabled, setBudgetAlerts } from "@/lib/budget-alerts";
 
 type Item = { href: string; label: string; icon: LucideIcon };
@@ -97,7 +98,7 @@ export function BottomNav() {
           <button type="button" aria-label="Закрыть меню" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/40" />
           <aside role="dialog" aria-label="Меню" className="absolute inset-y-0 right-0 flex w-72 max-w-[85%] flex-col overflow-y-auto border-l bg-background p-3 shadow-xl">
             <div className="mb-2 flex items-center justify-between pl-3">
-              <p className="text-xl font-bold">Хисоб</p>
+              <p className="text-xl"><Logo /></p>
               <button type="button" aria-label="Закрыть" onClick={() => setOpen(false)} className="p-3">
                 <X className="h-5 w-5" />
               </button>

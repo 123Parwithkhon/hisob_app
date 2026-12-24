@@ -8,6 +8,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { DemoButton } from "@/components/demo-button";
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
@@ -47,7 +48,7 @@ export default function LandingPage() {
   return (
     <main className="mx-auto min-h-screen max-w-md px-6 pb-16">
       <header className="flex items-center justify-between py-5">
-        <span className="text-xl font-bold text-primary">Хисоб</span>
+                <span className="text-xl"><Logo /></span>
         <Link href="/login" className="text-sm font-medium">
           Войти
         </Link>

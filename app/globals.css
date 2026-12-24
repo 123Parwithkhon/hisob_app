@@ -71,3 +71,16 @@
 }
 .dark .recharts-cartesian-axis-tick-value { fill: hsl(var(--muted-foreground)); }
 .dark .recharts-tooltip-cursor { fill: hsl(var(--muted)); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes slide-in { from { transform: translateX(100%); } }
+main, [role="status"] { animation: fade-in 0.2s ease-out; }
+aside[role="dialog"] { animation: slide-in 0.2s ease-out; }
+main [style*="width"] { transition: width 0.4s ease-out; }
+button:active { opacity: 0.75; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
