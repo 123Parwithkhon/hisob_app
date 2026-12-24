@@ -33,7 +33,8 @@ const NAV: Item[] = [
 
 const MENU: Item[] = [
   { href: "/cabinet/salary", label: "Smart Salary", icon: Split },
-    { href: "/cabinet/calendar", label: "Календарь", icon: Repeat },
+  { href: "/cabinet/currency", label: "Валюты", icon: Wallet },
+  { href: "/cabinet/calendar", label: "Календарь", icon: Repeat },
   { href: "/cabinet/forecast", label: "Прогноз", icon: TrendingUp },
   { href: "/cabinet/achievements", label: "Достижения", icon: Target },
   { href: "/cabinet/debts", label: "Долги", icon: HandCoins },
