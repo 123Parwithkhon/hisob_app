@@ -44,6 +44,7 @@ const MENU: Item[] = [
   { href: "/cabinet/reports", label: "Отчёты", icon: ChartColumn },
   { href: "/cabinet/recurring", label: "Регулярные платежи", icon: Repeat },
   { href: "/cabinet/categories", label: "Категории", icon: Tags },
+    { href: "/cabinet/category-stats", label: "Статистика категорий", icon: ChartColumn },
   { href: "/cabinet/profile", label: "Настройки и профиль", icon: Settings },
 ];
 
