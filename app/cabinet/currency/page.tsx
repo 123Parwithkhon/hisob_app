@@ -8,6 +8,7 @@ import {
 } from "@/lib/currency";
 import { walletRepo } from "@/lib/data";
 import type { Wallet } from "@/lib/types";
+import { CurrencyExtras } from "@/components/currency-extras";
 
 const FOREIGN: Foreign[] = ["USD", "RUB", "EUR"];
 const field = "w-full min-w-0 rounded-lg border bg-background px-3 py-2.5 text-sm";
@@ -119,11 +120,11 @@ export default function CurrencyPage() {
         <Button className="h-12 w-full" disabled={busy} onClick={() => void submit()}>Сохранить</Button>
         {message && <p role="status" className="text-sm font-medium">{message}</p>}
       </section>
-
+      <CurrencyExtras onChange={() => void refresh()} />
       {ops.length > 0 && (
         <section className="space-y-1 text-sm">
           <h2 className="text-lg font-semibold">История обменов</h2>
-          {ops.map((o) => (
+          {ops.filter((o) => o.from !== o.to).map((o) => (
             <p key={o.id} className="rounded-lg border p-2">
               {o.date}: {o.from ? `${num(o.given)} ${o.from} → ` : "остаток "}{num(o.received)} {o.to}
               {o.fee > 0 ? `, комиссия ${num(o.fee)}` : ""}

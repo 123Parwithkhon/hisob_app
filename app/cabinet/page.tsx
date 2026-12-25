@@ -11,6 +11,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { MonthSummary } from "@/components/month-summary";
 import { DebtsSummary } from "@/components/debts-summary";
 import { TransferRow, TxRow } from "@/components/operation-rows";
 import { TransactionForm } from "@/components/transaction-form";
@@ -305,12 +306,13 @@ export default function CabinetPage() {
       )}
 
       {error && <p className="mb-4 text-sm text-red-500">Ошибка: {error}</p>}
-            {!loading && (
+      {!loading && (
         <SafeToSpendCard
           data={safeToSpend(wallets, transactions, rules, debts, payments, today())}
           hidden={hidden}
         />
       )}
+      <MonthSummary hidden={hidden} version={transactions} />
 
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">

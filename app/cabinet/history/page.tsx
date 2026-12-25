@@ -11,6 +11,7 @@ import { HistoryTools } from "@/components/history-tools";
 import { applyRange, EMPTY_RANGE } from "@/lib/history";
 import { OperationExtras } from "@/components/operation-extras";
 import { toBudgetInfos } from "@/lib/budgets-calc";
+import { withChildren } from "@/lib/category-tree";
 import {
   budgetRepo,
   categoryRepo,
@@ -115,7 +116,7 @@ export default function HistoryPage() {
         if (type === "planned" && tx.status !== "planned") continue;
         if ((type === "expense" || type === "income") && tx.type !== type) continue;
         if (walletId && tx.wallet_id !== walletId) continue;
-        if (categoryId && tx.category_id !== categoryId) continue;
+        if (categoryId && !withChildren(categories, categoryId).has(tx.category_id ?? "")) continue;
         if (q) {
           const hay = [
             tx.title,
@@ -171,6 +172,7 @@ export default function HistoryPage() {
     type,
     walletId,
     categoryId,
+    categories,
     categoryById,
     walletById,
   ]);
