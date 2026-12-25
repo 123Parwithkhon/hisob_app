@@ -3,6 +3,7 @@ import { addMoney } from "@/lib/money";
 import { kindOfTx } from "@/lib/tx-kind";
 import type { Debt, DebtPayment, Goal, GoalContribution, Transaction } from "@/lib/types";
 import { readList, today, writeList } from "./store";
+import { adjustWalletBalance } from "./wallets";
 
 // Связь операции со взносом в цель или платежом по долгу
 
@@ -50,7 +51,38 @@ const listKey = (tx: Transaction): string | null => {
 const refresh = (r: Linked): void =>
   "goal_id" in r ? refreshGoal(r.goal_id) : refreshDebt(r.debt_id);
 
+/** Операция накопления, созданная правилом из дохода source_id */
+export type AutoSaving = Transaction & { source_id?: string };
+const TXS = "hisob:transactions";
+const autoRemoved = new Map<string, AutoSaving[]>();
+const effect = (t: Transaction) => (t.type === "income" ? t.amount : -t.amount);
+
+/** Вместе с доходом убираем накопления, отложенные из него */
+function detachAuto(income: Transaction): void {
+  const items = readList<AutoSaving>(TXS) ?? [];
+  const children = items.filter((t) => t.source_id === income.id);
+  if (children.length === 0) return;
+  autoRemoved.set(income.id, children);
+  writeList(TXS, items.filter((t) => t.source_id !== income.id));
+  for (const child of children) {
+    adjustWalletBalance(child.wallet_id, -effect(child));
+    detachLink(child);
+  }
+}
+
+function reattachAuto(income: Transaction): void {
+  const children = autoRemoved.get(income.id);
+  if (!children) return;
+  autoRemoved.delete(income.id);
+  writeList(TXS, [...(readList<AutoSaving>(TXS) ?? []), ...children]);
+  for (const child of children) {
+    adjustWalletBalance(child.wallet_id, effect(child));
+    reattachLink(child);
+  }
+}
+
 export function detachLink(tx: Transaction): void {
+  detachAuto(tx);
   const key = listKey(tx);
   if (!key || !tx.link_id) return;
   const items = readList<Linked>(key) ?? [];
@@ -62,6 +94,7 @@ export function detachLink(tx: Transaction): void {
 }
 
 export function reattachLink(tx: Transaction): void {
+  reattachAuto(tx);
   const key = listKey(tx);
   const record = removed.get(tx.id);
   if (!key || !record) return;

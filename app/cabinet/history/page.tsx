@@ -8,7 +8,7 @@ import { TransferRow, TxRow } from "@/components/operation-rows";
 import { TransactionForm } from "@/components/transaction-form";
 import { UndoToast } from "@/components/undo-toast";
 import { HistoryTools } from "@/components/history-tools";
-import { applyRange, EMPTY_RANGE } from "@/lib/history";
+import { applyRange, EMPTY_RANGE, inPeriod } from "@/lib/history";
 import { OperationExtras } from "@/components/operation-extras";
 import { toBudgetInfos } from "@/lib/budgets-calc";
 import { withChildren } from "@/lib/category-tree";
@@ -112,7 +112,7 @@ export default function HistoryPage() {
     if (type !== "transfer") {
       for (const tx of transactions) {
         const date = tx.actual_date ?? tx.planned_date ?? "";
-        if (!date.startsWith(month)) continue;
+        if (!inPeriod(date, range, month)) continue;
         if (type === "planned" && tx.status !== "planned") continue;
         if ((type === "expense" || type === "income") && tx.type !== type) continue;
         if (walletId && tx.wallet_id !== walletId) continue;
@@ -136,7 +136,7 @@ export default function HistoryPage() {
 
     if ((type === "all" || type === "transfer") && !categoryId) {
       for (const tr of transfers) {
-        if (!tr.transfer_date.startsWith(month)) continue;
+        if (!inPeriod(tr.transfer_date, range, month)) continue;
         if (walletId && tr.from_wallet_id !== walletId && tr.to_wallet_id !== walletId) {
           continue;
         }
@@ -164,10 +164,11 @@ export default function HistoryPage() {
     return result.sort((a, b) =>
       `${b.date}|${b.created}`.localeCompare(`${a.date}|${a.created}`)
     );
-  }, [
+    }, [
     transactions,
     transfers,
     month,
+    range,
     query,
     type,
     walletId,

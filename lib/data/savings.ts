@@ -1,11 +1,13 @@
 import { kindOfTx } from "@/lib/tx-kind";
 import type { SavingRule, Transaction } from "@/lib/types";
 import { localGoalRepo } from "./goals";
+import type { AutoSaving } from "./links";
 import { newId, readList, writeList } from "./store";
 import { onIncomeReceived } from "./transactions";
 
 export interface SavingsRepository {
   list(): Promise<SavingRule[]>;
+  /** Одно правило на цель: percent = 0 удаляет правило */
   setRule(goalId: string, percent: number): Promise<void>;
 }
 
@@ -33,6 +35,14 @@ export const localSavingsRepo: SavingsRepository = {
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
+/** Запоминаем, из какого дохода сделано только что созданное накопление */
+function markSource(incomeId: string): void {
+  const items = readList<AutoSaving>("hisob:transactions") ?? [];
+  const last = items[items.length - 1];
+  if (last?.kind !== "goal") return;
+  writeList("hisob:transactions", [...items.slice(0, -1), { ...last, source_id: incomeId }]);
+}
+
 async function applyRules(tx: Transaction): Promise<void> {
   if (kindOfTx(tx) !== "regular") return;
   const rules = read().filter((r) => r.is_active);
@@ -51,6 +61,7 @@ async function applyRules(tx: Transaction): Promise<void> {
       tx.actual_date ?? "",
       tx.wallet_id
     );
+    markSource(tx.id);
   }
 }
 

@@ -8,9 +8,16 @@ export interface HistoryRange {
   day: string; // "" — весь месяц
   min: string;
   max: string;
+  from: string; // период по датам, может захватывать несколько месяцев
+  to: string;
 }
 
-export const EMPTY_RANGE: HistoryRange = { day: "", min: "", max: "" };
+export const EMPTY_RANGE: HistoryRange = { day: "", min: "", max: "", from: "", to: "" };
+
+export function inPeriod(date: string, range: HistoryRange, month: string): boolean {
+  if (!range.from && !range.to) return date.startsWith(month);
+  return (!range.from || date >= range.from) && (!range.to || date <= range.to);
+}
 
 const amountOf = (e: HistoryEntry): number => (e.kind === "tx" ? e.tx.amount : e.tr.amount);
 
@@ -22,7 +29,8 @@ export function applyRange(
   const min = range.min === "" ? 0 : Number(range.min);
   const max = range.max === "" ? Infinity : Number(range.max);
   // день из другого месяца не учитываем
-  const day = range.day.startsWith(month) ? range.day : "";
+  const period = range.from || range.to;
+  const day = !period && range.day.startsWith(month) ? range.day : "";
   return entries.filter(
     (e) => (!day || e.date === day) && amountOf(e) >= min && amountOf(e) <= max
   );

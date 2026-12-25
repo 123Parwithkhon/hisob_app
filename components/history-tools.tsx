@@ -20,17 +20,17 @@ const button = "flex flex-1 items-center justify-center gap-2 rounded-lg border 
 export function HistoryTools({ month, entries, range, onChange, wallets, categories }: Props) {
   const [open, setOpen] = useState(false);
   const [year, mon] = month.split("-").map(Number);
-  const offset = (new Date(year, mon - 1, 1).getDay() + 6) % 7; // неделя с понедельника
+  const offset = (new Date(year, mon - 1, 1).getDay() + 6) % 7;
   const days = Array.from(
     { length: new Date(year, mon, 0).getDate() },
     (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`
   );
   const marked = new Set(applyRange(entries, { ...range, day: "" }, month).map((e) => e.date));
   const shown = applyRange(entries, range, month);
-  const changed = range.min !== "" || range.max !== "" || range.day.startsWith(month);
+    const changed =
+    Boolean(range.min || range.max || range.from || range.to) || range.day.startsWith(month);
 
   const download = () => {
-    // BOM нужен, чтобы Excel правильно показал кириллицу
     const blob = new Blob(["\uFEFF" + toCsv(shown, wallets, categories)], {
       type: "text/csv;charset=utf-8",
     });
@@ -56,6 +56,14 @@ export function HistoryTools({ month, entries, range, onChange, wallets, categor
             placeholder={key === "min" ? "Сумма от" : "Сумма до"}
             className={input}
           />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {(["from", "to"] as const).map((key) => (
+          <label key={key} className="min-w-0 text-xs text-muted-foreground">
+            {key === "from" ? "С даты" : "По дату"}
+            <input type="date" value={range[key]} onChange={(e) => onChange({ ...range, [key]: e.target.value })} className={input} />
+          </label>
         ))}
       </div>
       <div className="flex gap-2">
